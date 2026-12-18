@@ -108,6 +108,12 @@ p {
   text-wrap: balance;
 }
 
+/* Page margins grow with the viewport, so the text doesn't sit in the corner of
+   a wide screen: 48/16px on a phone, about 54/67px at 1280, 74/109px at 1920. */
+.page {
+  padding: clamp(3rem, 1rem + 3vw, 7rem) 1rem 1rem clamp(1rem, -1rem + 6.5vw, 10rem);
+}
+
 ::selection {
   background: #000;
   color: #fff;

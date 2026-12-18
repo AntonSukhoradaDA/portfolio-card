@@ -41,7 +41,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={isDark ? "switch to light theme" : "switch to dark theme"}
       aria-pressed={isDark}
-      className="fixed top-4 right-4 lg:top-6 lg:right-6 inline-block min-w-[3ch] text-center text-sm lg:text-base tracking-tight text-neutral-900 dark:text-neutral-200 underline underline-offset-4 hover:opacity-60 transition-opacity z-10"
+      className="fixed top-2 right-2 lg:top-4 lg:right-4 p-2 inline-block min-w-[3ch] text-center text-sm lg:text-base tracking-tight text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white transition-colors z-10"
     >
       {isDark ? "light" : "dark"}
     </button>

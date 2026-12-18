@@ -29,7 +29,7 @@ const card = el(
     justifyContent: "space-between",
     padding: "88px 96px",
     background: "#0a0a0a",
-    color: "#e5e5e5",
+    color: "#a3a3a3",
     fontFamily: "Inter",
     fontSize: 68,
     letterSpacing: "-0.05em",
@@ -37,7 +37,7 @@ const card = el(
   },
   [
     el({ display: "flex", flexDirection: "column" }, [
-      el({ display: "flex" }, "Anton Sukhorada"),
+      el({ display: "flex", color: "#ffffff" }, "Anton Sukhorada"),
       el({ display: "flex" }, "senior software engineer"),
     ]),
     el(

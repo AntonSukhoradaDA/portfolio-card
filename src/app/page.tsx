@@ -1,6 +1,6 @@
 import DiceIcon from "@/components/DiceIcon";
 import { yearsOfExperience } from "@/lib/experience";
-import { linkClass } from "@/lib/styles";
+import { inkClass, linkClass, pageClass } from "@/lib/styles";
 
 // Structured data so search engines can tie this page to the person.
 const personJsonLd = {
@@ -22,21 +22,22 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd).replace(/</g, "\\u003c") }}
       />
-      <main className="stagger flex flex-col max-w-2xl text-neutral-900 dark:text-neutral-200 tracking-tighter lg:text-2xl text-lg lg:pt-12 lg:pl-16 pt-12 p-4 gap-5 lg:gap-8">
-        <div className="flex flex-col gap-1.5">
-          <h1>Anton Sukhorada</h1>
+      <main className={pageClass}>
+        <div>
+          <h1 className={inkClass}>Anton Sukhorada</h1>
           <p>senior software engineer</p>
         </div>
         <p>
-          with {years} years of experience, i've built and shipped software in corporations, startups, and as an
+          with {years} years of experience, i’ve built and shipped software in corporations, startups, and as an
           entrepreneur.
         </p>
-        <div className="flex flex-col gap-1">
-          <p>currently i'm working as senior full-stack engineer</p>
-          <p>and living in Kyiv.</p>
-        </div>
         <p>
-          i'm also building{" "}
+          currently i’m working as senior full-stack engineer
+          <br />
+          and living in Kyiv.
+        </p>
+        <p>
+          i’m also building{" "}
           <a
             className={linkClass}
             href="https://monomakh.app/"
@@ -46,8 +47,8 @@ export default function Home() {
           >
             <DiceIcon className="dice inline-block w-[0.9em] h-[0.9em] align-[-0.1em] mr-1" />
             monomakh
-          </a>{" "}
-          - an online property-trading board game to play with friends.
+          </a>
+          {"\u00a0"}— an online property-trading board game to play with friends.
         </p>
         <ul className="flex flex-col gap-2 lg:gap-3 list-none">
           <li>
@@ -84,10 +85,11 @@ export default function Home() {
             .
           </li>
         </ul>
-        <div className="flex flex-col gap-1">
-          <p>cheers,</p>
-          <p>Anton</p>
-        </div>
+        <p>
+          cheers,
+          <br />
+          Anton
+        </p>
       </main>
     </>
   );
