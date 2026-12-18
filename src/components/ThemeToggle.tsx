@@ -23,6 +23,13 @@ export default function ThemeToggle() {
     return () => mql.removeEventListener("change", onChange);
   }, []);
 
+  // Browser chrome (mobile address bar) should match the theme actually shown,
+  // including one chosen by hand that differs from the system setting.
+  useEffect(() => {
+    const color = isDark ? "#0a0a0a" : "#ffffff";
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute("content", color));
+  }, [isDark]);
+
   const toggle = () => {
     const next = !isDark;
     document.documentElement.classList.toggle("dark", next);
@@ -34,7 +41,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={isDark ? "switch to light theme" : "switch to dark theme"}
       aria-pressed={isDark}
-      className="fixed top-4 right-4 lg:top-6 lg:right-6 inline-block min-w-[3ch] text-center text-sm lg:text-base tracking-tight text-neutral-900 dark:text-neutral-200 underline underline-offset-4 hover:opacity-60 transition-opacity focus-visible:outline-none focus-visible:decoration-2 z-10"
+      className="fixed top-4 right-4 lg:top-6 lg:right-6 inline-block min-w-[3ch] text-center text-sm lg:text-base tracking-tight text-neutral-900 dark:text-neutral-200 underline underline-offset-4 hover:opacity-60 transition-opacity z-10"
     >
       {isDark ? "light" : "dark"}
     </button>
