@@ -33,19 +33,6 @@ export default function Home() {
       </p>
       <ul className="flex flex-col gap-2 lg:gap-3 list-none">
         <li>
-          i share my life on{" "}
-          <a
-            className={linkClass}
-            href="https://instagram.com/asukhorada"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Anton on Instagram"
-          >
-            instagram
-          </a>
-          .
-        </li>
-        <li>
           business enquiries on{" "}
           <a
             className={linkClass}
