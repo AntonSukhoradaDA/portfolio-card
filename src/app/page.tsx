@@ -1,4 +1,5 @@
 import DiceIcon from "@/components/DiceIcon";
+import OopsArcade from "@/components/OopsArcade";
 import { yearsOfExperience } from "@/lib/experience";
 import { inkClass, linkClass, pageClass } from "@/lib/styles";
 
@@ -50,6 +51,7 @@ export default function Home() {
           </a>
           {"\u00a0"}— an online property-trading board game to play with friends.
         </p>
+        <OopsArcade />
         <ul className="flex flex-col gap-2 lg:gap-3 list-none">
           <li>
             business enquiries on{" "}

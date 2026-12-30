@@ -122,3 +122,15 @@ p {
   background: #fff;
   color: #000;
 }
+
+/* Fit the portrait game below its return controls. */
+.arcade {
+  height: 100dvh;
+  width: min(100%, max(20rem, calc((100dvh - 3rem) * 0.52)));
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+html:has(.arcade[open]) {
+  overflow: hidden;
+}
