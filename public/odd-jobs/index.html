@@ -404,6 +404,33 @@ function face(m,sad){
   ln([47,-19,48,-7],1.8)
  }
 }
+function spreadFaults(c){return c.all?.length>=4||rarity(2,c)>=0}
+function faultsOnTop(c){
+ const has=j=>c.jobs.includes(j);
+ if(has(5)){
+  mud(-41,-59,.73);dot(-56,-65,3,N);dot(-31,-46,3,N)
+ }
+ if(has(1)){
+  const y=c.model===4||c.model===7?-56:-63;
+  at(-4,y,1,0,()=>{
+   let crack=[-11,-10,1,0,-8,3,-4,12,0,4,1,0,12,-6,7,-1,11,4];
+   ln(crack,5,F);ln(crack,2.3);ln([-13,-2,1,0],2)
+  })
+ }
+ if(has(4)){
+  const stripe=[-72,-47,-64,-34,-66,-50,-56,-33,-58,-49,-50,-39];
+  ln(stripe,6);ln(stripe,3,F)
+ }
+ if(has(0)){
+  sloppy(Q,[-31,-39,-20,-36,-13,-47,-9,-36,3,-39,-5,-31,1,-22,-14,-27,-23,-21,-21,-31],2.6);
+  ln([-22,-34,-16,-32,-13,-39,-11,-29,-7,-31],2.1)
+ }
+ if(has(3)){
+  puddle(-15,-34,N,.8,-.12);
+  sloppy(O,[-31,-37,-22,-45,-11,-41,0,-42,-3,-27,-18,-23,-28,-29],2.1);
+  poly(K,[-23,-34,-16,-39,-7,-35,-12,-29,-21,-28],1.7)
+ }
+}
 function car(c,x,y,s=1,flip=1,t=0){
  const style=c.model,m=[5,4,3][style-6]??style,col=paints[c.color],bad=c.jobs.length>0,has=i=>c.jobs.includes(i),flat=has(2);
  at(x,y,s,bad?[.033,-.044,.025,-.018,.033,-.032][m]:0,()=>pen(.85,m*2.637,()=>{
@@ -451,7 +478,7 @@ function car(c,x,y,s=1,flip=1,t=0){
   sloppy(A,w,2.6,bad?1.22:.7);
   ln([w[2]+3,w[3]+7,w[0]+5,w[1]-3,w[2]+8,w[3]+7],2,F)
  }
- if(has(1)){
+ if(has(1)&&!spreadFaults(c)){
   at(0,m===4?-57:-64,1,0,()=>{
    ln([-8,-9,0,0,-6,1,-2,12],2.1);ln([10,-9,3,-5,0,0,5,2,13,10],2.2);ln([-14,-2,0,0],1.6)
   })
@@ -463,6 +490,7 @@ function car(c,x,y,s=1,flip=1,t=0){
  if(m===4)poly(F,[-79,-37,-46,-34,-51,-44,7,-38,-36,-33,-32,-29],0);
  if(m!==3&&m!==5)ln([-34,-51,-27,-30,-27,-16,8,-17,10,-42],1.7);
  ln([-23,-44,-15,-45],2.8);
+ if(!spreadFaults(c)){
  if(has(0)){
   ln([-29,-41,-17,-35,-13,-45,-7,-34,7,-37,0,-30,8,-20,-10,-29,-19,-23,-17,-31,-30,-33,-25,-38],2.4);
   squig(-10,-33,.47,-.48);ln([-27,-42,-36,-51],2);ln([-37,-18,-29,-25],2)
@@ -477,6 +505,7 @@ function car(c,x,y,s=1,flip=1,t=0){
   ln([a-10,-48,a-4,-32,a-6,-46,a+2,-28],1.5)
  }
  if(has(5)){mud(-51,-37,1);mud(m===1?-30:-13,-60,.64);mud(6,-31,.5)}
+ }
  if(!bad&&equipped(10))for(let a of [-44,-32])ln([a,-43,a-7,-19],6,c.color===7?B:F);
  if(!bad&&c.decal>=0)sticker(c.decal,-10,-32,1.03,-.12);
  if(has(0))sloppy(L,[-94,-24,-72,-15,-77,-5,-94,-14],2.4);
@@ -488,6 +517,7 @@ function car(c,x,y,s=1,flip=1,t=0){
   oval(x,y,9,9,M,1.8);star(x,y,6,Y,1)
  }
  oddCar(c,col,bad,t);
+ if(bad&&spreadFaults(c))faultsOnTop(c);
  face(style>=6?[2,0,1][style-6]:m,bad);
  if(style===8){oval(52,-67,14,8,M,2);ln([28,-61,74,-64],3)}
  if(!bad){shine(-73,-74,11);shine(9,-85,8);shine(78,-64,11,Y);shine(-27,-14,6)}
@@ -503,26 +533,148 @@ const KEY='junkyard-garage-1';
 let data={coins:0,day:1,done:0,takings:0,serial:0,unlocks:[],quiet:false,still:matchMedia('(prefers-reduced-motion: reduce)').matches};
 try{Object.assign(data,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}}
+// New cases remember their difficulty, including when set aside.
+const thresholds=[0,12,30,60,100,150],promotionRate=25;
+const tierRanks=[0,1,1,2,2,3],tierNames=['','Tricky','Nasty','Cursed'];
+const difficulty={work:5,taps:3,hold:850,extraHold:120,rub:172,extraRub:34,
+ meterMs:[610,565,525,490],zone:[.135,.124,.112,.102],drift:[480,445,410,380]};
+data.stars??={};
+function tierFor(k){return tierRanks[rank(k)]}
+function workBonus(s){return (s.tier??0)*difficulty.work}
+function tapTotal(s){return difficulty.taps+s.tier}
+function activeTier(){return (room===2?cars[pitCar]:job()).tier}
+function tierStamp(s,x,y,scale=1){
+ if(!s.tier)return;
+ at(x,y,scale,-.078,()=>{
+  sloppy([F,Y,O,T][s.tier],[-39,-11,6,-12,38,-10,40,11,-3,10,-38,12],2.3);
+  label(tierNames[s.tier],0,0,12.5,K,67,.19)
+ })
+}
+// Six customers per shift. An older save keeps the cars already on its lifts.
+const themes=[
+ ['Mud season','Mud on every car.',[5],Q],
+ ['Rally day','Six flats. Six dents.',[2,0],A],
+ ['Rust week','Rust and scratches for all.',[3,4],O],
+ ['Paint parade','Paint and sticker. Double tips!',[],T]
+];
+const yard={first:320,rise:160,pace:6,two:.8,rushMs:18000,perFault:8000,tip:10};
+function dayGoal(d){return yard.first+round(yard.rise*(d-1)/(d-1+yard.pace))}
+function dayGrade(){
+ const goal=dayGoal(data.day);
+ return data.takings>=goal?3:data.takings>=goal*yard.two?2:1
+}
+function dayTheme(d){return d%3?-1:(d/3-1)%themes.length}
+function shiftPlan(d){
+ return {theme:dayTheme(d),rush:d<3?-1:Math.floor(Math.random()*6)}
+}
+if(!data.shift&&data.cars){
+ data.shift=shiftPlan(data.day);data.shift.theme=-1
+}
+data.shift??=shiftPlan(data.day);
+data.bestDay??={day:0,coins:0};
+function logDay(){
+ if(data.takings>data.bestDay.coins)data.bestDay={day:data.day,coins:data.takings}
+}
+function startDay(){
+ data.done=data.takings=0;
+ data.shift=shiftPlan(++data.day);
+ cars.forEach((c,i)=>cars[i]=newCar(i,!data.still));
+ popReset();go('shopfloor')
+}
+function dayFaults(){
+ const jobs=themes[data.shift.theme]?.[2].slice()||[];
+ const n=2+Math.floor(Math.random()*(data.day>=4?3:2));
+ while(jobs.length<n){
+  const opts=[0,1,2,3,4,5].filter(j=>!jobs.includes(j)&&!(j===0&&jobs.includes(3)||j===3&&jobs.includes(0)));
+  jobs.push(opts[Math.floor(Math.random()*opts.length)])
+ }
+ return jobs
+}
+function tipRate(){return yard.tip*(data.shift.theme===3?2:1)}
+function rushLimit(c){return yard.rushMs+yard.perFault*c.all.length}
+function rushOK(c){return data.still?!c.errors:c.waitMs<rushLimit(c)}
+function rushTick(dt){
+ if(room!==2||data.still)return;
+ const i=data.shift.rush,c=cars[i];
+ if(!c?.rush||!c.begun||c.sent||!rushOK(c))return;
+ if(screen!=='shopfloor'&&!(screen==='custom'&&custom===i)&&!(['hands','pit'].includes(screen)&&pitCar===i))return;
+ const span=rushLimit(c),before=c.waitMs;
+ c.waitMs=min(span,before+dt);
+ if(Math.floor(before/200)!==Math.floor(c.waitMs/200)||c.waitMs===span)dirty=true
+}
+function rushStrip(c,x,y,small=false){
+ if(!c.rush)return;
+ const ok=rushOK(c),f=data.still?Number(ok):1-c.waitMs/rushLimit(c);
+ at(x,y,1,-.016,()=>{
+  if(small){
+   box(-53,-10,106,20,ok?Y:I,2);
+   if(data.still||!ok)label(ok?'No errors x2':'Normal pay',0,0,10.6,K,96,.18);
+   else{
+    label('Rush x2',-22,0,10,K,55,.18);
+    box(10,-5,37,10,F,2);box(11,-4,35*f,8,f>.3?G:R,0)
+   }
+   return
+  }
+  sloppy(ok?Y:I,[-78,-10,6,-11,77,-9,79,8,-10,11,-77,10],2.1);
+  if(data.still||!ok)label(ok?'Rush x2  No mistakes':'Rush  Normal pay',0,0,10.6,K,141,.19);
+  else{
+   label('Rush x2',-42,0,10.6,K,60,.19);
+   box(-5,-5,74,10,F,2);
+   box(-4,-4,72*f,8,f>.3?G:R,0)
+  }
+ })
+}
+function dayPanel(){
+ const t=round(H/2-309),d=data.day,goal=dayGoal(d),stars=dayGrade(),best=data.bestDay;
+ const next=themes[dayTheme(d+1)];
+ panel(t,618,'Day '+d+' done!');
+ car({model:3,color:3,jobs:[],decal:0},210,t+177,1.17);
+ for(let a of [-1,1]){
+  shine(210+a*134,t+109,16,Y);shine(210+a*150,t+153,9,T)
+ }
+ for(let i=0;i<3;i++){
+  let x=210+(i-1)*72,y=t+(i===1?211:222);
+  star(x,y,i===1?34:29,i<stars?Y:I,3.3);
+  if(i<stars){dot(x-5,y-2,2.5);dot(x+5,y-2,2.2);ln([x-4,y+4,x,y+7,x+5,y+4],2)}
+ }
+ scrawl('Takings / Target',210,t+271,15,K,-.018,277);
+ coin(103,t+306,1.02);label(data.takings+' / '+goal,235,t+306,24,K,201,.21);
+ box(68,t+331,284,15,F,2.6);
+ box(70,t+333,280*min(1,data.takings/goal),11,stars===3?G:M,0);
+ ln([70+280*yard.two,t+330,70+280*yard.two,t+347],2.3);
+ scrawl('Best day '+best.day+'   '+best.coins+' coins',210,t+370,15,K,.013,320);
+ at(210,t+438,1,-.018,()=>{
+  sloppy(next?next[3]:cream,[-164,-40,-6,-43,166,-39,163,38,18,41,-165,37],2.6);
+  screw(-153,-29);screw(155,-27);
+  scrawl(next?next[0]:'Day '+(d+1)+'   Target '+dayGoal(d+1),0,-16,19,K,.015,287);
+  label(next?next[1]:d<2?'Six more wrecks!':data.still?'Rush x2 for no mistakes':'Rush x2 before time runs out',0,15,12,K,303,.17)
+ });
+ button(122,t+516,155,43,'All games',headHome,Y,14);
+ button(295,t+516,155,43,'Coin shop',()=>shop('day'),A,14);
+ button(210,t+573,259,47,'Start day '+(d+1),startDay);
+ regions.at(-1).title='Day '+d+' earned '+stars+' stars. '+data.takings+' of '+goal+' coins. Best day '+best.day+' with '+best.coins+'. Start day '+(d+1)+(next?'. '+next[0]+'. '+next[1]:'')
+}
 function newCar(i,arrive=false){
  const n=data.serial++,model=n%9;
- let jobs=wrecks[model%6].slice();
- if(n>=6){
-  jobs=[0,1,2,3,4,5].sort(()=>Math.random()-.5).slice(0,2+Number(Math.random()<.5));
-  if(jobs.includes(3)&&jobs.includes(0))jobs[jobs.indexOf(3)]=[1,2,4,5].find(a=>!jobs.includes(a));
- }
+ const jobs=n<6&&data.day===1?wrecks[model%6].slice():dayFaults();
  const color=n<6?model:Math.floor(Math.random()*8);
- return {model,serial:n,order:orderFor(n,color),color,original:color,jobs,all:jobs.slice(),decal:-1,elapsed:0,begun:false,errors:0,progress:[0,0,0,0,0,0],arrive:arrive?640:0,exit:0}
+ return {model,serial:n,tier:tierFor(2),rush:i===data.shift.rush,waitMs:0,sent:false,order:orderFor(n,color),color,original:color,jobs,all:jobs.slice(),decal:-1,elapsed:0,begun:false,errors:0,progress:[0,0,0,0,0,0],arrive:arrive?640:0,exit:0}
 }
 if(!data.cars)data.cars=Array.from({length:6},(_,i)=>newCar(i,!data.still));
 const cars=data.cars;
 function orderFor(n,color){
- const paint=(color+1+(n*3)%7)%8;
- return {paint:n%3!==1?paint:-1,sticker:n%3!==0?(n+Math.floor(n/3))%3:-1}
+ const both=data.shift.theme===3,paint=(color+1+(n*3)%7)%8;
+ return {paint:both||n%3!==1?paint:-1,sticker:both||n%3!==0?(n+Math.floor(n/3))%3:-1}
 }
-for(let i=0;i<cars.length;i++)cars[i].order??=orderFor(i,cars[i].original);
+if(data.done===6)logDay();
+if(cars[data.shift.rush]?.exit&&cars[data.shift.rush].rush==null)data.shift.rush=cars.findIndex(c=>!c.exit);
+cars.forEach((c,i)=>{
+ c.tier??=0;c.order??=orderFor(i,c.original);
+ c.rush??=i===data.shift.rush;c.waitMs??=0;c.sent??=!!c.exit
+});
 function orderTip(c){
  let {paint,sticker}=c.order;
- return (paint>=0&&c.color===paint?10:0)+(sticker>=0&&c.decal===sticker?10:0)
+ return (paint>=0&&c.color===paint?tipRate():0)+(sticker>=0&&c.decal===sticker?tipRate():0)
 }
 let screen='arcade',selected=-1,target=-1,custom=-1,drag=null,flash='',until=0,pops=[],regions=[],focus=-1,returnTo='shopfloor';
 const pos=i=>({x:i%2?313:107,y:round(107+step*(Math.floor(i/2)+.78)),flip:i%2?-1:1});
@@ -533,6 +685,7 @@ function notice(text,duration=1500){flash=text;until=now+duration;say.textConten
 function pop(i,text,color=Y){pops.push({i,text,color,time:now});dirty=true}
 function clearTool(){selected=target=-1;flash='';drag=null;dirty=true}
 function go(name){
+ if(screen==='odd'&&name==='table'){streak=0;lastHit=-9999}
  if(name==='store')sound('shop');
  if(['about','pause','challenge','pit'].includes(name))sound('peek');
  if(['arcade','table','shopfloor'].includes(name)&&['about','pause','store','pit','custom'].includes(screen))sound('back');
@@ -567,12 +720,19 @@ function garage(){
 function header(){
  mark(3);
  // Somebody wrote the name straight onto the wall.
- scrawl('JUNKYARD',199,20,26,K,-.048,184,.146);
- poly(F,[130,48,172,41,258,38,283,47,287,76,260,82,196,78,133,86,117,65],0);
- ln([124,51,192,45,276,46,260,50,146,59,264,51,131,68,273,67,138,71,239,75],9,F);
- scrawl('Garage',201,55,30,R,.02,153,.152);
- ln([130,83,165,81,223,84,279,81,241,84],2.8,K);
- ln([97,55,109,60,97,74,115,66],3,R);ln([291,44,306,61,294,75,312,70],3,R);
+ scrawl('JUNKYARD',205,16,21,K,-.042,169,.15);
+ poly(F,[129,36,173,32,247,31,280,37,283,59,263,65,146,63,121,60],0);
+ ln([125,40,191,37,277,38,260,41,146,49,267,43,131,58,275,57],8,F);
+ scrawl('Garage',203,44,25,R,.02,141,.16);
+ ln([105,40,117,49,108,56],3,R);ln([291,35,301,47,291,55],3,R);
+ const theme=themes[data.shift.theme];
+ if(theme){
+  at(187,76,.68,0,()=>nameTag(2,0,0));
+  at(309,75,1,-.067,()=>{
+   sloppy(theme[3],[-53,-13,52,-14,55,12,-54,13],2.5);
+   scrawl(theme[0],0,0,12.6,K,.013,98,.18)
+  })
+ }else nameTag(2,217,81);
  at(47,30,1,-.14,()=>{
   coin(-28,-4,.97);scrawl(''+data.coins,7,0,data.coins>999?13:17,K,.07,31,.14);
   sloppy(G,[24,-11,40,-13,47,4,40,13,22,12,19,1],2.7);
@@ -590,7 +750,7 @@ function header(){
 }
 function repairSpot(c,i,x,y,sc,flip,active){
  let j=selected;
- const [dx,dy]=[[-10,-32],[0,(c.model===4||c.model===7)?-56:-64],[-52,-14],[-10,-32],
+ const [dx,dy]=spreadFaults(c)?[[-15,-33],[-4,c.model===4||c.model===7?-56:-63],[-52,-14],[-15,-34],[-62,-41],[-41,-59]][j]:[[-10,-32],[0,(c.model===4||c.model===7)?-56:-64],[-52,-14],[-10,-32],
   [c.jobs.includes(3)||c.jobs.includes(0)?-55:-11,-40],[-50,-41]][j];
  const phase=data.still?0:Math.floor(now/84)%5;
  mark(115+i);
@@ -618,6 +778,14 @@ function drawBay(c,i){
  let {x,y,flip}=pos(i), active=target===i&&selected>=0&&c.jobs.includes(selected),match=selected>=0&&c.jobs.includes(selected);
  let sc=min(1.025,(step-45)/127), cy=y-104*sc-13+(step<185?2:0);
  lift(x,y,active?c.progress[selected]:null,i);
+ if(c.sent&&!c.exit){
+  at(x,y-step*.34,1,.07*sin(i+2),()=>{
+   sloppy(cream,[-54,-18,52,-19,55,18,-50,20],2.7);
+   ln([-43,0,-35,8,-23,-9],4,G);
+   scrawl('Paid!',12,0,16,K,-.044,60)
+  });
+  return
+ }
  let displacement=(c.exit?Math.pow(1-c.exit/900,2):c.arrive?-Math.pow(c.arrive/640,2):0)*400;
  let bump=c.hit>now?sin((c.hit-now)*.046)*3:0;
  if(match&&!active)for(let side of [-1,1])at(x,y-48,1,0,()=>{ln([87,-14,93,-19],3,Y);ln([90,-6,98,-7],3,Y);ln([88,1,96,6],3,Y)},side);
@@ -631,17 +799,28 @@ function drawBay(c,i){
  if(mood()?.i===i){bump+=wobble();displacement+=escapeOffset()}
  car(c,x+flip*displacement,y+bump,sc,flip,displacement/15);
  if(c.exit||c.arrive)return;
+ if(c.tier){
+  tierStamp(c,x+53,y+12,.88);
+  if(c.rush)rushStrip(c,x-38,y+12,true);
+  else if(!active){
+   box(x-87,y+2,98,19,cream,2);
+   scrawl(customer(2,c),x-38,y+11,12,K,.012,90)
+  }
+ }else rushStrip(c,x,y+10);
  if(rarity(2,c)>=0){star(pos(i).x-78,cy+1,15,Y,2.5);label('!',pos(i).x-78,cy,12,K,15)}
  if(match)repairSpot(c,i,x,y,sc,flip,active);
  mark(i+30);
  let n=c.jobs.length;
  if(!n||active){
   let msg=!n?'Paint me!':action[selected];
-  if(active&&selected<2)msg=c.progress[selected]>.5?'One more!':'Tap twice!';
+  if(active&&selected<2){
+   const left=round((1-c.progress[selected])*tapTotal(c));
+   msg=left<=1?'One more!':left===2?'Tap twice!':'Tap '+left+' more!'
+  }
   bubble(x,cy,100,30);label(msg,x,cy,12,K,86,.19,0,K,-.025)
  }else{
-  const gap=32*max(.91,sc);
-  x+=[10,-12,15,-14,5,13][i];
+  const gap=(n===4?29:32)*max(.91,sc);
+  x+=n===4||rarity(2,c)>=0?9:[10,-12,15,-14,5,13][i];
   bubble(x,cy,gap*n+13,33*max(.91,sc));
   c.jobs.forEach((j,k)=>{
    let xx=x+(k-(n-1)/2)*gap;
@@ -649,7 +828,7 @@ function drawBay(c,i){
    tool(j,xx,cy,.44*max(.91,sc),.135*sin(i+k));
   })
  }
- region(pos(i).x,(cy+y)/2-1,201,y-cy+40,'car'+i,()=>chooseCar(i),customer(2,c)+' '+(n?c.jobs.map(j=>fault[j]).join(', '):'Paint and stickers'))
+ region(pos(i).x,(cy+y)/2-1,201,y-cy+40,'car'+i,()=>chooseCar(i),customer(2,c)+(c.tier?' '+tierNames[c.tier]:'')+' '+(n?c.jobs.map(j=>fault[j]).join(', '):'Paint and stickers')+(c.rush?rushOK(c)?data.still?'. Rush. Double for no mistakes':'. Rush. Double before time runs out':'. Normal pay':''))
 }
 function benchArt(){
  mark(50);
@@ -667,7 +846,7 @@ function benchArt(){
   oval(390,21,14,13,null,2);dot(386,15,1.8);dot(396,16,2);ln([381,21,385,27,392,29,398,23],2);
   for(let j=0;j<16;j++){let x=j*89%410,y=j*37%155+35;dot(x,y,1+j%2,E)}
  });
- let message=flash&&until>now?flash:selected<0?'drag a tool to a car!':selected===6?'Fix a car to add stickers':target>=0?hints[selected]:toolNames[selected]+' for '+fault[selected];
+ let message=flash&&until>now?flash:selected<0?(data.day>1||data.done?'Day target  '+data.takings+' / '+dayGoal(data.day):'drag a tool to a car!'):selected===6?'Fix a car to add stickers':target>=0?hints[selected]:toolNames[selected]+' for '+fault[selected];
  scrawl(message,215,bench+14,15.5,K,.01,255,.156);
  toolNames.forEach((name,i)=>{
   mark(61+i);
@@ -815,7 +994,8 @@ function modal(){
   const req=c.order;
 
   label('Before',82,top+77,14,K,92);
-  scrawl(customer(2,c),210,top+76,16,K,-.03,139);
+  scrawl(customer(2,c),210,top+(c.tier?65:76),c.tier?14:16,K,-.03,139);
+  tierStamp(c,210,top+87,.83);
   label('After',341,top+77,14,K,83);
   comparison(c,top+104,194);
   button(94,top+328,115,39,'Draw',()=>openSide(5),A,14);
@@ -835,7 +1015,7 @@ function modal(){
    region(x,y,42,43,'paint'+v,()=>{c.color=v;save();sound('paint',.83+v*.04)},['Red','Yellow','Pink','Mint','Purple','Orange','Sky','White','Cherry','Blue','Lime','Peach'][v])
   });
   label('Stickers',90,top+475,14,K,112,.18);
-  label('Tip +10 each',232,top+475,11,K,109,.18);
+  label('Tip +'+tipRate()+' each',232,top+475,11,K,109,.18);
   if(req.paint>=0){
    oval(312,top+474,13,13,paints[req.paint],2.3);
    if(req.paint===c.color){ln([305,473+top,313,480+top,321,468+top],5,K);ln([305,473+top,313,480+top,321,468+top],2,F)}
@@ -851,12 +1031,22 @@ function modal(){
    else sticker(v,x,y,1.27);
    region(x,y,47,48,'sticker'+v,()=>{c.decal=c.decal===v?-1:v;save();sound('patch')},['None','Star','Heart','Bolt','Flame','Skull','Smile'][v+1])
   });
-  const p=price(c);
-  label('Work '+p.base+'  Speed +'+p.fast+'  Quality +'+p.care+'  Tip +'+p.tip,210,top+570,11.4,K,338,.18);
-  button(210,top+618,290,53,'Send off!  +'+p.total+'   ',sendOff,G,20);coin(326,top+617,.83)
+  const p=price(c),extra=p.daily||c.rush;
+  rushStrip(c,210,top+362);
+  label('Work '+p.base+'  Speed +'+p.fast+'  Quality +'+p.care+'  Tip +'+p.tip,210,top+(extra?559:570),11.4,K,338,.18);
+  if(c.rush){
+   const x=p.daily?305:210;
+   box(x-74,top+574,148,15,p.rush?mint:I,0);
+   label(p.rush?'Rush bonus +'+p.rush:'Normal pay',x,top+581,12,K,140,.18)
+  }
+  if(p.daily)at(c.rush?-79:0,0,1,0,()=>dailyLine(p.daily,top+581));
+  const row=top+(extra?627:618);
+  button(210,row,290,53,'Send off!  +'+p.total+'   ',sendOff,G,p.total>=100?18:20);coin(330,row-1,.83);
+  if(c.rush)regions.at(-1).title+=p.rush?' Includes '+p.rush+' rush coins':' Normal pay';
+  if(p.daily)regions.at(-1).title+=' Includes '+p.daily+' daily coins'
  }
  if(screen==='store')coinStore();
- if(screen==='pit')pitBoard();
+ if(screen==='pit'){pitBoard();rushStrip(cars[pitCar],210,workArea()-24)}
  if(screen==='pause'){
   let top=round(center-285);
   panel(top,570,'Pit stop',()=>go('shopfloor'));
@@ -869,21 +1059,13 @@ function modal(){
    label(fault[i],x+76,y-10,12,K,96,.19);
    label(['Tap dents','Repair','Fit tire','Hold','Hold','Swipe'][i],x+76,y+12,11,K,94,.17)
   }
-  label('Six cars finish a day.',210,top+391,13,K,330,.17);
-  label('Match paint or sticker requests for tips.',210,top+418,11,K,336,.17);
+  label('6 cars   Target '+dayGoal(data.day)+' coins',210,top+391,13,K,330,.17);
+  label(data.day<3?'Match paint or sticker requests for tips.':data.still?'Rush x2 for no mistakes':'Rush x2 from first tool to send off',210,top+418,11,K,336,.17);
   button(127,top+466,150,41,data.quiet?'Sound off':'Sound on',()=>{toggleSound()},A,13);
   button(293,top+466,150,41,data.still?'Boil off':'Boil on',()=>{data.still=!data.still;sound('click');save()},T,13);
   button(210,top+526,259,44,'Back to work',()=>go('shopfloor'));
  }
- if(screen==='day'){
-  let top=round(center-219);
-  panel(top,438,'Day '+data.day+' done!');
-  car({model:3,color:3,jobs:[],decal:0},210,top+187,1.29);
-  label('6 happy cars!',210,top+222,18,K,300,.2);
-  coin(141,top+276);label('+'+data.takings,224,top+276,24,K,118,.23);
-  button(122,top+334,155,43,'All games',headHome,Y,14);button(295,top+334,155,43,'Coin shop',()=>shop('day'),A,14);
-  button(210,top+391,230,44,'Start day '+(data.day+1),()=>{data.done=data.takings=0;data.day++;cars.forEach((c,i)=>{if(c.exit)cars[i]=newCar(i,true)});go('shopfloor')})
- }
+ if(screen==='day')dayPanel()
 }
 // Odd Jobs. All drawing coordinates are local to the character.
 const cream=rgb(0xfff8dc), peach=rgb(0xffb290), blush=rgb(0xffbadb), aqua=rgb(0x83f2d7), lime=rgb(0xbcf854), lilac=rgb(0xcdb8ff), sky=rgb(0x98d9ff), mustard=rgb(0xffdc47), petal=rgb(0xff5074), mint=rgb(0xacfab2), pine=rgb(0x198243), brown=rgb(0xc67538);
@@ -896,6 +1078,17 @@ const clients=[
  ['Gobbles','Fang','Chomps','Cyclops','Batsy','Spike'],
  [],[],[],[],[],['Pip','Coco','Sunny','Mo','Kit','Ziggy']
 ];
+const firstNew=6,designCount=6,patientRanks=[2,4];
+const newPatients={
+ 0:[['Waffles','I buried myself.','I can fetch again.'],['Peanut','I sneezed my trunk off.','I remember everything now.']],
+ 1:[['Blobby','I swallowed a bell.','I ring less now.'],['Mumbles','I chew ice for fun.','My roar has no whistle.']],
+ 7:[['Dot','Prom is tomorrow.','Prom can see me now.'],['Gus','I have a date with a mirror.','The mirror said yes.']]
+};
+for(const k of [0,1,7])clients[k].push(...newPatients[k].map(p=>p[0]));
+function patientCount(k){return firstNew+patientRanks.filter(level=>rank(k)>=level).length}
+const plushColors=[Q,F,C,T,pine,V,mustard,sky],monsterColors=[G,V,O,A,T,C,mint,F];
+const badTeeth=[1,2,0,3,1,2,4,0],cavities=[4,5,3,0,3,4,0,5];
+const toothX=i=>-71+i*28;
 const clean=[1,1,1,1],wreck=[0,0,0,0],colors=[R,Y,T,A,V,G,...paints.slice(8)];
 function blob(c,p,w=3,d=.95){sloppy(c,curl(p,.64),w,d)}
 function fur(x,y,w,h,c,n=17,r=0){
@@ -931,9 +1124,15 @@ function ribbon(x,y,c){
  at(x,y,1,-.13,()=>{sloppy(c,[-2,-4,-23,-16,-25,11,0,5,20,17,24,-11],3);oval(0,0,7,6,c,2.4)})
 }
 function plush(v,f,tint,ok){
- let c=[Q,F,C,T,pine,V][v];if(rarity(0,data.rooms[0])===2)c=G;
+ let c=plushColors[v];if(rarity(0,data.rooms[0])===2)c=G;
  for(let a of [-1,1])at(0,0,1,0,()=>{
-  if(v===1){blob(c,[27,-81,23,-119,35,-150,55,-149,61,-128,52,-97,54,-71]);oval(41,-118,9,24,T,2)}
+  if(v===7){
+   oval(74,-56,51,53,c,4);oval(77,-56,35,38,blush,3);
+   ln([95,-70,85,-63,94,-51],2.5,petal)
+  }else if(v===6){
+   blob(N,[41,-93,76,-99,98,-83,105,-46,120,-20,109,4,83,5,68,-12,62,-51],3.7);
+   ln([87,-71,90,-43,105,-17],3,brown);ln([85,-17,90,-7,100,-6],2.3)
+  }else if(v===1){blob(c,[27,-81,23,-119,35,-150,55,-149,61,-128,52,-97,54,-71]);oval(41,-118,9,24,T,2)}
   else if(v===3)blob(c,[32,-86,39,-124,66,-130,66,-70],3);
   else if(v===4){oval(39,-89,29,30,c,3);oval(39,-92,18,18,lime,2)}
   else if(v===5){for(let n=0;n<2;n++){let x=10+n*40;blob(c,[x,58,x+27,51,x+42,116,x+21,138,x-9,114],3)}}
@@ -944,14 +1143,43 @@ function plush(v,f,tint,ok){
  oval(0,50,64,69,c,3.6);oval(-2,54,41,50,cream,2.6);
  for(let a of [-1,1])at(0,0,1,0,()=>{oval(54,96,32,32,c,4);oval(52,99,17,19,peach,2.4);ln([41,81,40,74],2.3);ln([49,77,49,71],2.4)},a);
  blob(c,[-72,-44,-72,-79,-43,-103,3,-111,57,-95,77,-64,80,-27,58,2,16,13,-30,11,-68,-11],4);
+ if(v===6){
+  blob(brown,[15,-81,45,-91,64,-65,59,-38,39,-30,17,-37,9,-58],2.8);
+  ln([20,-76,24,-71,33,-80,40,-73],2.3,cream);
+  dot(-55,-32,5,N);dot(-62,-43,3,N)
+ }
+ if(v===7){
+  for(let a of [-1,1]){
+   oval(53*a,-29,11,6,blush,0);
+   for(let j=-1;j<2;j++)oval(54*a+12*j,111+3*abs(j),6,7,F,1.9)
+  }
+  ln([-11,-95,-24,-114,1,-102,9,-114,15,-100],3.2)
+ }
  if(v===2){ln([-50,-32,-92,-42],2.6);ln([-52,-25,-99,-20],2.6);ln([52,-30,95,-40],2.4);ln([53,-21,92,-17],2)}
  if(v===5){sloppy(Y,[-30,-97,-44,-136,-13,-117,3,-141,15,-117,38,-133,26,-96],3);star(0,-116,10,R)}
  if(f[2]===1)buttonEye(-33,-56,tint);
  else {ln([-44,-66,-23,-48],3.2);ln([-25,-69,-43,-47],3.2);ln([-34,-52,-41,-39,-33,-34,-41,-28],2);dot(-43,-28,3,A)}
  if(idleWink())ln([21,-53,47,-53],4);else buttonEye(35,-53,tint);
- oval(1,-24,30,21,cream,2.5);blob(K,[-11,-34,0,-35,11,-32,0,-23],2,.2);
+ if(v===6){
+  oval(0,-21,36,24,cream,2.8);
+  blob(K,[-16,-32,-10,-39,11,-37,17,-31,2,-21,-4,-22],2.5);
+  ln([-9,-33,-3,-34],2.7,F);ln([0,-22,0,-16],2.7);
+  for(let a of [-1,1]){dot(22*a,-24,2);dot(16*a,-19,1.7);dot(25*a,-15,1.7)}
+  if(ok)blob(T,[-9,-12,9,-12,8,6,0,9,-8,4],2.4)
+ }else if(v===7){
+  for(let a of [-1,1])at(0,0,1,0,()=>sloppy(F,[21,-23,30,-18,44,-25,37,-10,24,-7],2.3),a);
+  if(ok){
+   happy(-5,-14,.82);
+   blob(c,[-15,-38,12,-43,14,-24,29,-16,46,-20,53,-41,70,-38,67,-14,48,0,19,1,-9,-14],3.3);
+   oval(62,-40,10,6,blush,2.7);ln([29,-14,27,-3],2.3);ln([40,-17,40,-6],2.3)
+  }else{
+   blob(c,[-15,-40,11,-41,13,-20,26,-8,50,-12,52,5,23,12,-3,3,-13,-13],3.3);
+   oval(51,-4,6,10,blush,2.5);ln([-9,-21,8,-25],2.2);ln([-7,-12,9,-17],2.2);
+   ln([-42,-7,-36,-13,-24,-12,-17,-7],3)
+  }
+ }else{oval(1,-24,30,21,cream,2.5);blob(K,[-11,-34,0,-35,11,-32,0,-23],2,.2)}
  if(v===3){oval(0,-26,21,12,petal,2.3);dot(-8,-27,3);dot(8,-27,3)}
- if(ok)happy(0,-18,.59);else ln([-13,-12,-6,-17,1,-18,8,-17,14,-11],2.8);
+ if(v!==7){if(ok)happy(0,-18,.59);else ln([-13,-12,-6,-17,1,-18,8,-17,14,-11],2.8)}
  if(f[0]<1){sloppy(K,[-19,29,-6,29,8,46,-3,57,14,72,4,82,-12,57,-5,47],2.3);ln([-25,31,-16,42,-20,53],2)}
  ln([-14,27,1,45,-6,55,11,79],2.4);
  for(let i=0;i<4*f[0];i++)ln([-17+i*5,40+i*11,-3+i*5,30+i*11],3,R);
@@ -969,7 +1197,33 @@ function tooth(x,y,dir,col=F,scale=1){
  })
 }
 function dentist(v,f,tint,ok,swap){
- const shark=rarity(1,data.rooms[1])===1,c=shark?sky:[G,V,O,A,T,C][v];
+ const shark=rarity(1,data.rooms[1])===1,c=shark?sky:monsterColors[v];
+ if(v===6){
+  blob(c,[-123,95,-111,51,-114,-18,-92,-86,-53,-109,-21,-100,4,-86,49,-94,87,-65,104,-17,105,11,135,81,133,106,104,110,97,127,58,115,10,134,-39,114,-81,127,-83,108,-124,114],4);
+  blob(c,[-104,-55,-118,-34,-129,-2,-127,24,-115,25,-106,-9,-97,-15],3);
+  for(let [x,y,r] of [[-92,92,7],[108,82,9],[-81,-46,5],[77,-46,7],[114,32,4],[-122,44,6]])oval(x,y,r,r,G,2);
+  eyeball(-39,-79,38,ok,-2);eyeball(48,-73,19,ok,2);
+  blob(c,[83,-40,94,-33,99,-9,111,4,116,25,110,36,101,35,98,20,93,13,82,3],2.7);
+  oval(-120,48,6,10,c,2.2);
+  if(!ok){blob(A,[-68,-54,-58,-45,-64,-26,-72,-33],2);ln([56,-91,41,-98],3)}
+  ln([64,-92,70,-103,80,-100,76,-88],3)
+ }else if(v===7){
+  fur(0,1,119,118,F,29,.13);
+  for(let a of [-1,1])at(0,0,1,0,()=>{
+   fur(98,-33,31,44,sky,11,.21);
+   fur(99,33,35,53,F,13,.11);
+   ln([104,38,112,53,116,43,124,48],2.7,sky)
+  },a);
+  blob(sky,[-85,-58,-67,-93,-8,-99,52,-90,80,-67,80,-27,44,0,-66,-9],3);
+  if(ok){
+   for(let a of [-1,1])at(0,0,1,0,()=>{
+    ln([18,-60,29,-73,39,-74,54,-61],5);
+    ln([45,-49,52,-54,58,-49,64,-53],3,petal)
+   },a)
+  }else{eyeball(-37,-69,23,false,-2);eyeball(32,-67,21,false,4)}
+  for(let a of [-1,1])at(0,0,1,0,()=>blob(F,ok?[6,-97,29,-114,75,-104,49,-100,54,-94,15,-87]:[3,-107,26,-92,64,-88,72,-80,29,-83,12,-78],2.6),a);
+  oval(-3,-37,19,10,U,2.6);dot(-10,-38,3,K);dot(4,-37,3,K)
+ }else{
  if(shark)sloppy(sky,[-35,-67,-11,-112,44,-145,26,-86,56,-65],3);
  for(let a of [-1,1])at(0,0,1,0,()=>{
   if(v===4)sloppy(V,[73,-54,124,-107,115,-48,129,-40,96,-14],3);
@@ -983,23 +1237,30 @@ function dentist(v,f,tint,ok,swap){
  else{eyeball(-37,-83,32,ok,-3);eyeball(30,-78,38,ok,2)}
  if(v===5&&!shark)for(let i=0;i<4;i++)eyeball(-49+i*32,-118,14,ok);
  if(v===2)eyeball(1,-111,20,ok);
- for(let x of [-13,8])oval(x,-42,4,6,K,0);
+ }
+ if(v!==7)for(let x of [-13,8])oval(x,-42,4,6,K,0);
  blob(petal,[-102,-16,-42,-30,34,-27,94,-27,105,28,92,86,32,109,-49,103,-90,91,-105,53],3);
  blob(K,[-92,-8,-22,-21,66,-12,93,-14,91,56,70,85,8,99,-72,83,-95,48],2,.3);
  if(rarity(1,data.rooms[1])!==1&&(v===0||v===5))for(let j=-2;j<=2;j++)tooth(j*22,36,1,F,.74);
  if(v===2||v===1||v===3){blob(T,[-56,72,-27,32,14,24,51,45,57,69,34,93,-29,99],3);ln([-7,59,5,44],2);if(v===2)for(let i=-1;i<=1;i++)tooth(i*17,49,1,F,.58)}
  for(let i=0;i<6;i++){
-  let x=-71+i*28;
-  let badTooth=i===[1,2,0,3,1,2][v];
+  let x=toothX(i);
+  let badTooth=i===badTeeth[v];
   if(badTooth&&f[0]>0&&f[0]<1&&!swap)ln([x,-14,x,3+f[0]*28],9-f[0]*6,petal);if(!badTooth||f[0]<1||swap){
    if(swap)badTooth=false;
    let y=2+4*cos(i*.98)+(badTooth?f[0]*25:0);
    tooth(x,y,1,badTooth?N:ok&&equipped(6)&&i===5?M:F);
    if(badTooth){ln([x-5,y-5,x+6,y+6],2.3);ln([x+5,y-5,x-4,y+5],2.3)}
   }
-  if(i===[4,5,3,0,3,4][v]){if(f[1]<1){oval(x,-1,8-f[1]*6,10-f[1]*6,K,0);ln([x+3,4,x+6,12],1.8)}else dot(x,1,5,L)}
+  if(i===cavities[v]){if(f[1]<1){oval(x,-1,8-f[1]*6,10-f[1]*6,K,0);ln([x+3,4,x+6,12],1.8)}else dot(x,1,5,L)}
   tooth(x,68+cos(i)*3+(i%2?1:-1)*7*(1-f[2]),-1);
  }
+ if(v===6){
+  blob(c,[-104,-34,-79,-36,-65,-26,-88,-27,-87,9,-100,12,-105,-4],2.6);
+  if(!ok){blob(M,[-14,38,-9,31,-7,24,-2,22,2,18,5,23,11,26,12,33,18,39],1.8);dot(2,43,4,Y);ln([-17,31,-22,26],2.4,Y)}
+  else blob(T,[-22,46,-15,37,-3,34,3,39,13,35,28,45,1,50],2.1)
+ }
+ if(v===7)for(let a of [-1,1])at(0,0,1,0,()=>sloppy(F,[69,72,81,34,93,26,89,74],2.7),a);
  if(v===4)for(let x of [-58,61])sloppy(F,[x-11,19,x+10,19,x,52],2);
  if(v===1){for(let x of [-1,1])at(0,0,1,0,()=>sloppy(F,[66,68,88,69,99,16,86,39],3),x)}
  if(f[2]){ln([-78,68,-35,65,23,71,76,69],6,K);ln([-78,68,-35,65,23,71,76,69],3,ok&&equipped(7)?tint:L);for(let i=0;i<6;i++)box(-76+i*28,62,11,12,tint,1.8)}
@@ -1020,7 +1281,7 @@ const kits=[
 function coords(k,v){
  return [
  [[-6,50],[90,44],[-33,-56],[-55,96]],
- [[-71+28*([1,2,0,3,1,2][v]),2],[-71+28*([4,5,3,0,3,4][v]),0],[29,69],[-50,61]]
+ [[toothX(badTeeth[v]),2],[toothX(cavities[v]),0],[29,69],[-50,61]]
  ][k]
 }
 function instrument(k,j,x,y,s=1,r=0){
@@ -1078,15 +1339,16 @@ function paper(){
  mark(209);for(let i=10;i<H;i+=26)ln([-2,i,422,i],1,sky,.2);
  ln([29,0,29,H],1.7,blush);ln([33,0,33,H],1.3,blush)
 }
-function onArcade(){return ['book','odd','arcade','table','reveal','challenge','about','hands'].includes(screen)||screen==='store'&&['arcade','reveal'].includes(returnTo)}
+function onArcade(){return ['promoted','book','odd','arcade','table','reveal','challenge','about','hands'].includes(screen)||screen==='store'&&['arcade','reveal'].includes(returnTo)}
 function viewArcade(){
  regions=[];
- if(screen==='arcade')arcade();
+ if(screen==='promoted')promotionPanel();
+ else if(screen==='arcade')arcade();
  else if(screen==='book')scrapbook();
  else if(screen==='odd')sideBoard();
  else if(screen==='store'){paper();modal()}
  else if(screen==='reveal')reveal();
- else if(screen==='hands')handBoard();
+ else if(screen==='hands'){handBoard();if(room===2)rushStrip(cars[pitCar],210,handTop()-23)}
  else if(screen==='challenge')challenge();
  else if(screen==='about')about();
  else if(room===7)popTable();
@@ -1099,7 +1361,13 @@ function viewArcade(){
 }
 function layout(){
  let base=H-236,scale=min(1.32,(base-106)/290);
- return {base,scale,cy:round((base+101)/2)}
+ const cy=round((base+101)/2);
+ if(variant()>=firstNew){
+  const h=patientHeight(room,variant());
+  scale=min(scale,(base-157)/(h+138));
+  return {base,scale,cy:max(cy,round(150+scale*h))}
+ }
+ return {base,scale,cy}
 }
 function hotspot(j){
  let {scale,cy}=layout(),[dx,dy]=coords(room,variant())[j];
@@ -1110,8 +1378,8 @@ function roomTop(){
  mark(224);
  glyph(33,33,'home',headHome,'All games');
  glyph(387,33,'info',()=>go('about'),'How to play');
- scrawl(titles[room],210,27,21,K,-.025,279,.166);
- ln([104,48,263,45,323,46],2.5,K);
+ scrawl(titles[room],210,18,20,K,-.025,279,.166);
+ nameTag(room,s.tier?242:210,46);tierStamp(s,104,44,.93);
  caseArrows();scrawl(customer(room,s),123,74,15,rarity(room,s)>=0?U:K,-.024,113,.16);
  for(let i=0;i<s.progress.length;i++){star(224+17*i,74,8,s.progress[i]===1?Y:F,2)}sideTicket(351,79)
 }
@@ -1153,7 +1421,7 @@ function table(){
  let tip=selected<0?'Drag a tool to its spot':mode==='special'?taskHint(selected):kit(selected)[2];
  if(flash&&until>now)tip=flash;
  scrawl(tip,210,base+23,16.1,K,-.015,367,.157);
- if(selected>=0&&!(flash&&until>now))label(({special:'Drop to play',tap:'Tap 3 times',rub:'Swipe back and forth',fit:'Drop or tap',hold:'Press and hold',pull:'Drag down'})[mode],210,base+50,11.4,K,265,.176);
+ if(selected>=0&&!(flash&&until>now))label(({special:'Drop to play',tap:'Tap '+tapTotal(s)+' times',rub:'Swipe back and forth',fit:'Drop or tap',hold:'Press and hold',pull:'Drag down'})[mode],210,base+50,11.4,K,265,.176);
  else ln([101,base+44,218,base+45,320,base+41],2.3,backs[room]);
  for(let j=0;j<4;j++){
   const x=j%2?309:110,y=base+100+83*Math.floor(j/2),done=f[j]===1;
@@ -1188,6 +1456,15 @@ const thoughts=[
  ['I met a puppy.','The dog ate my eye.','I miss my fluff!','My tail fell off!','Ribbit?','Lost at sea!'],
  ['I ate a sofa.','I brush once a year.','Even my tongue?!','Too much ice.','No more caramel.','A rock was crunchy.'],
 ];
+function patientHeight(k,v){
+ return ({0:[115,115],1:[130,136],7:[142,117]})[k][v-firstNew]
+}
+function introduction(v,cy,sc){
+ const msg=newPatients[room][v-firstNew][1],top=cy-sc*patientHeight(room,v);
+ const y=round((top+86)/2);
+ bubble(210,y,min(330,35+11*msg.length),32);
+ scrawl(msg,211,y-1,13.2,K,.009,min(300,11*msg.length))
+}
 function props(v,cy,sc,base){
  mark(514+room);
  let floor=cy+sc*121;
@@ -1196,6 +1473,7 @@ function props(v,cy,sc,base){
   blob(c,[38,floor-10,125,floor-24,312,floor-20,375,floor,366,floor+23,301,floor+36,85,floor+33,37,floor+23],3);
   ln([48,floor+5,134,floor+18,299,floor+17,366,floor+5],2.3,B);
  }
+ if(v>=firstNew){introduction(v,cy,sc);return}
  let head=cy-sc*(room===0?(v===1||v===5?150:v>=3?128:115):(v===2?132:117));
  if(head>151){
   let msg=thoughts[room][v];
@@ -1210,16 +1488,59 @@ function props(v,cy,sc,base){
   scrawl(msg,212,y-1,12.8,K,.018,min(222,11*msg.length))
  }
 }
+// Clinic payouts and star thresholds by share of the available bonuses.
+const scoring={work:25,speed:15,care:15,penalty:5,combo:10,fullMs:15000,stepMs:4000,four:.5,five:.8};
+function trackCase(s){
+ s.begun??=false;s.elapsed??=0;s.mistakes??=0;s.bestStreak??=0
+}
+function clinicWork(){return room!==2&&(screen==='table'||screen==='challenge'||screen==='hands')}
+function mistake(){
+ if(room===2&&['hands','pit'].includes(screen)){
+  const c=cars[pitCar];
+  if(c.rush){c.errors++;save()}
+  return
+ }
+ if(!clinicWork())return;
+ job().begun=true;job().mistakes++;save()
+}
+function countStreak(){
+ if(clinicWork())job().bestStreak=max(job().bestStreak,streak)
+}
+function jobStars(p,available){
+ const share=(p.total-p.base-(p.daily??0)-(p.rush??0))/available;
+ return share>=scoring.five?5:share>=scoring.four?4:3
+}
+function payClinic(){
+ const s=job(),r=scoring;
+ if(!s.score){
+  const base=r.work+workBonus(s),fast=r.speed-clamp(Math.ceil((s.elapsed-r.fullMs)/r.stepMs),0,r.speed);
+  const care=max(0,r.care-r.penalty*s.mistakes),combo=min(r.combo,s.bestStreak);
+  const daily=claimDaily(room);
+  s.score={base,fast,care,combo,daily,total:base+fast+care+combo+daily};
+  s.stars=jobStars(s.score,r.speed+r.care+r.combo);
+  data.coins+=s.score.total;
+  if(creditStars(room,s.stars))return
+ }
+ sound('win');go('reveal')
+}
+function clinicPay(s,y){
+ const p=s.score,row=y+(p.daily?181:178);
+ if(p.base!=null)label('Work '+p.base+'  Speed +'+p.fast+'  Care +'+p.care+'  Combo +'+p.combo,210,y+(p.daily?125:133),12,K,367,.17);
+ else scrawl('Original payout',210,y+133,14,K,-.02,260);
+ if(p.daily)dailyLine(p.daily,y+146);
+ coin(65,row,.91);label('+'+p.total,132,row,21,K,85,.2);
+ button(290,row,153,42,'Coin shop',()=>shop('reveal'),Y,14)
+}
 const prizes={0:'Bow color',1:'Braces color',7:'Patch color'};
 function reveal(){
- const j=job(),v=variant(),cyan=colors[j.tint];
+ const j=job();
  paper();
  let y=H-278;
  mark(410);
  scrawl(customer(room,j)+' is ready!',210,38,23,K,-.04,331,.16);
  scrawl('Before',75,83,15,K,-.07,105);scrawl('Slide',210,84,13,D,.03,105);scrawl('After',339,83,15,K,.04,90);
  comparison(j,110,y-190);
- rating(j.review,j.pageId%3?5:4,y-54);
+ rating(j.review,j.stars,y-54);
  scrawl(room===1&&equipped(7)?"Wire color":room===7?j.steps.at(-1)+' color':prizes[room],210,y+36,19,K,.02,236);
  let swatches=[0,1,2,3,4,5];
  if(data.unlocks.includes(0))swatches.push(6,7);
@@ -1231,8 +1552,7 @@ function reveal(){
   if(j.tint===n){ln([x-11,y+89,x-2,y+97,x+13,y+80],7);ln([x-11,y+89,x-2,y+97,x+13,y+80],3,F)}
   region(x,y+89,dx,55,'tint'+n,()=>{j.tint=n;signPage(j);save();sound('paint',.8+n*.06)},['Red','Yellow','Pink','Sky','Purple','Green','Cherry','Blue','Lime','Peach'][n])
  });
- coin(97,y+164,.88);label('+40',148,y+164,18,K,72,.2);
- button(290,y+165,153,42,'Coin shop',()=>shop('reveal'),Y,14);
+ clinicPay(j,y);
  button(107,y+235,164,49,'All games',headHome,F,14);
  button(307,y+235,183,49,'Next one',nextJob,G,14)
 }
@@ -1286,7 +1606,8 @@ function openHands(id,slot){
 function leaveHands(){benchJob=null;go(room===2?'shopfloor':'table');sound('back')}
 function handTotal(){
  const {mode,seed}=benchJob;
- return ({link:3+seed%2,sort:4+seed%3,trace:9,turn:12,scrub:24})[mode]
+ const t=activeTier();
+ return ({link:min(6,3+seed%2+t),sort:min(6,4+seed%3+t),trace:9+t,turn:12+t*2,scrub:24+t*2})[mode]
 }
 function handMark(i){
  if(!benchJob)return;
@@ -1295,7 +1616,7 @@ function handMark(i){
  log.done.push(i);
  if(benchJob.mode!=='scrub'||log.done.length%5===0){
   if(now-lastHit<4200)streak++;else streak=1;
-  lastHit=now;
+  lastHit=now;countStreak();
   if(streak>1)sound('boop',min(2,.7+.12*streak))
  }
  flash='';dirty=true;
@@ -1342,12 +1663,13 @@ function chooseHeld(i){
 function matchHeld(i){
  const b=benchJob;
  if(b.held<0||i!==b.held){
+  if(b.held>=0)mistake();
   notice(b.held<0?'Start on the left':'Match numbers and colors');sound('bad');return
  }
  b.held=-1;handMark(i)
 }
 function linksBoard(){
- const {seed,id,log,held}=benchJob,n=handTotal(),colors=[R,Y,C,V];
+ const {seed,id,log,held}=benchJob,n=handTotal(),colors=[R,Y,C,V,O,A],scale=min(1,4/n);
  const ys=i=>179+i*256/(n-1),right=i=>ys((n+i+1+seed%(n-1))%n);
  if(id===0){
   box(59,141,301,336,blush,2.5);
@@ -1364,13 +1686,15 @@ function linksBoard(){
  }
  for(let i=0;i<n;i++)for(let side of [0,1]){
   const x=side?306:112,y=side?right(i):ys(i),set=log.done.includes(i);
-  if(id===6)tooth(x,y,1,F,2.15);
-  if(id===8)box(x-32,y-30,64,62,L,2.6);
-  if(id===0)oval(x,y,31,32,cream,2);
-  if(!side&&held===i)oval(x,y,30,30,Y,3);
-  oval(x,y,23,23,colors[i],3);
-  label(set?'+':i+1,x,y,16,K,23,.22);
-  if(!set)boardRegion(x,y,86,76,side?'end':'pin',i,()=>side?matchHeld(i):chooseHeld(i),side?'Destination':'Start')
+  at(x,y,scale,0,()=>{
+  if(id===6)tooth(0,0,1,F,2.15);
+  if(id===8)box(-32,-30,64,62,L,2.6);
+  if(id===0)oval(0,0,31,32,cream,2);
+  if(!side&&held===i)oval(0,0,30,30,Y,3);
+  oval(0,0,23,23,colors[i],3);
+  label(set?'+':i+1,0,0,16/scale,K,28,.2);
+  })
+  if(!set)boardRegion(x,y,86,min(76,255/(n-1)),side?'end':'pin',i,()=>side?matchHeld(i):chooseHeld(i),side?'Destination':'Start')
  }
 }
 function popcorn(x,y,s){
@@ -1410,7 +1734,7 @@ function sortBoard(){
  if(pick)pick()
 }
 function turnPoint(i){
- const a=i*pi/6-pi/2;
+ const a=i*2*pi/handTotal()-pi/2;
  return [210+121*cos(a),307+121*sin(a)]
 }
 function turnBoard(){
@@ -1418,21 +1742,27 @@ function turnBoard(){
  const a=log.turn;
  if(id===9)tire(210,307,111,false,a);
  else at(210,307,7.12,a,()=>buttonEye(0,0,T));
- for(let i=0;i<12;i++){
+ for(let i=0;i<handTotal();i++){
   const [x,y]=turnPoint(i);oval(x,y,9,9,i<log.done.length?G:F,2)
  }
  const x=210+121*sin(a),y=307-121*cos(a);
  star(x,y,25,Y,3);ln([299,184,331,210,334,195,330,210,311,210],4);
- boardRegion(x,y,98,94,'knob',0,()=>turnTo((log.done.length+1)*pi/6),'Turn clockwise')
+ boardRegion(x,y,98,94,'knob',0,()=>turnTo((log.done.length+1)*2*pi/handTotal()),'Turn clockwise')
 }
 function turnTo(a){
- const log=benchJob.log;
- log.turn=clamp(a,log.done.length*pi/6,2*pi);
+ const log=benchJob.log,step=2*pi/handTotal();
+ log.turn=clamp(a,log.done.length*step,2*pi);
  dirty=true;
- while(benchJob&&log.turn+.00001>=(log.done.length+1)*pi/6)handMark(log.done.length)
+ while(benchJob&&log.turn+.00001>=(log.done.length+1)*step)handMark(log.done.length)
 }
 function pathPt(i){
  const {seed,id}=benchJob;
+ if(handTotal()>9){
+  const row=Math.floor(i/4),col=row%2?3-i%4:i%4;
+  if(id===10)return [210+(i%2?1:-1)*(41+16*sin(i*4+seed)),162+i*294/(handTotal()-1)];
+  if(id===13)return [84+252*i/(handTotal()-1),306+(i%2?1:-1)*44+18*sin(seed+i)];
+  return [84+84*col,195+row*110+7*cos(i+seed)]
+ }
  if(id===13)return [92+i*30,311+52*sin(i*.93+seed)];
  if(id===10)return [201+(i%2?1:-1)*(28+25*sin(i*4+seed)),160+37*i];
  return [94+116*(Math.floor(i/3)%2?2-i%3:i%3),195+110*Math.floor(i/3)+7*cos(i+seed)]
@@ -1441,13 +1771,13 @@ function trailBoard(){
  const {id,log}=benchJob;
  if(id===5){
   plate(46,138,328,344,K,3);
-  for(let i=0;i<9;i++){const [x,y]=pathPt(i);tooth(x,y,1,F,2.9)}
+  for(let i=0;i<handTotal();i++){const [x,y]=pathPt(i);tooth(x,y,1,F,handTotal()>9?2.44:2.9)}
  }else{box(49,140,322,337,id===10?L:V,3);for(let x of [65,352])for(let y of [156,460])screw(x,y,7)}
- for(let i=1;i<9;i++){
+ for(let i=1;i<handTotal();i++){
   const line=[...pathPt(i-1),...pathPt(i)];
   ln(line,15,K);ln(line,9,i<log.done.length?(id===10?O:id===13?T:A):F)
  }
- for(let i=0;i<9;i++){
+ for(let i=0;i<handTotal();i++){
   const [x,y]=pathPt(i),done=i<log.done.length;
   oval(x,y,15,16,done?G:i===log.done.length?Y:F,2);
   label(i+1,x,y,11,K,14,.18);
@@ -1456,7 +1786,7 @@ function trailBoard(){
  const p=handPosition();
  if(p){if(id===5)altIcon(1,1,p.x,p.y-26,.81,0,10);else tool(id===10?3:4,p.x,p.y-25,.89)}
 }
-function dirtPt(i){return [91+i%6*47,209+Math.floor(i/6)*63]}
+function dirtPt(i){return [91+i%6*47,handTotal()===24?209+Math.floor(i/6)*63:204+Math.floor(i/6)*56]}
 function scrubBoard(){
  const {id,log,seed}=benchJob;
  if(id===3){oval(210,309,149,160,Q,4);oval(210,335,116,102,peach,3);
@@ -1464,18 +1794,18 @@ function scrubBoard(){
  if(id===7){plate(60,149,303,307,K,3);for(let i=0;i<6;i++)tooth(92+i*47,181,1,F,1.5);
   blob(V,[86,231,190,209,306,230,337,438,217,471,77,441],4);ln([210,225,223,348],4)}
  if(id===11){box(55,150,310,319,R,4);sloppy(A,[71,288,81,168,312,166,348,285],3);ln([215,164,216,285],5);ln([264,340,307,339],7)}
- for(let i=0;i<24;i++){
+ for(let i=0;i<handTotal();i++){
   const [x,y]=dirtPt(i);
   if(log.done.includes(i)){if((i+seed)%5===0)shine(x,y,17,F);continue}
   if(id===3){floss(x,y,.88);squig(x,y,.88,i,D)}
   if(id===7){oval(x,y,20,23,lime,1.7);dot(x-7,y-11,4,pine);dot(x+3,y+8,4,pine)}
   if(id===11) mud(x,y,1.53);
-  boardRegion(x,y,48,62,'grime',i,()=>wipeAt(x,y),'Scrub')
+  boardRegion(x,y,48,handTotal()===24?62:55,'grime',i,()=>wipeAt(x,y),'Scrub')
  }
  let p=handPosition();if(p){if(id===7)altIcon(1,2,p.x,p.y,.97,.16,13);else tool(5,p.x,p.y,.96)}
 }
 function wipeAt(x,y){
- for(let i=0;i<24&&benchJob;i++){
+ for(let i=0;benchJob&&i<handTotal();i++){
   const [a,b]=dirtPt(i);
   if(Math.hypot(x-a,y-b)<(equipped(16)||equipped(13)&&benchJob.id===7?98:54))handMark(i)
  }
@@ -1566,14 +1896,22 @@ const alternatives=[
 ];
 for(let i=0;i<8;i++)alternatives[Math.floor(i/4)][i%4].push(handJobs[i]);
 function prepareTray(s,k){
- if(k>1||s.format===9)return;
+ if(k>1)return;
+ s.tier??=tierFor(k);
+ if(s.format===9)return;
  s.format=9;
  if(s.progress.some(x=>x>0)||s.mini||s.extra||s.puzzles){s.recipe??='0000';return}
- const offset=k===1?[1,4,5,0,2,3][s.id]:s.id;
- s.recipe=rotations[(offset+data.visits[k][s.id]*6)%rotations.length]
+ const offset=(k===1?[1,4,5,0,2,3,33,27]:[0,1,2,3,4,5,24,10])[s.id];
+ s.recipe=rotations[(offset+data.visits[k][s.id]*designCount)%rotations.length]
 }
 function choice(i,k=room){return Number(data.rooms[k].recipe?.[i]||0)}
-function kit(i,k=room){return choice(i,k)?alternatives[k][i][choice(i,k)-1]:kits[k][i]}
+function kit(i,k=room){
+ const item=choice(i,k)?alternatives[k][i][choice(i,k)-1]:kits[k][i];
+ if(k===0&&i===1&&choice(i,k)===1&&data.rooms[k].tier){
+  const copy=item.slice();copy[2]='Snip '+tapTotal(data.rooms[k])+' loose threads';return copy
+ }
+ return item
+}
 function jobFx(i){return kit(i)[4]||[['sew','fluff','click','wash'],['pull','drill','click','rub']][room][i]}
 function jobCode(k,i){return choice(i,k)===3?16+4*k+i:k*8+i*2+choice(i,k)-1}
 function cutout(n,x,y,s,c){
@@ -1699,9 +2037,10 @@ const routines=[
  'Pop Wipe Gems','Mud Pop Rinse Gems','Peel Pop Wipe Patch'
 ];
 function prepareFace(j){
+ j.tier??=tierFor(7);
  if(j.format===9)return;
  const legacy=j.skin&&(j.progress.some(p=>p>0)||j.skin.softened.length||j.skin.half?.length);
- const index=j.id+6*(data.visits[7][j.id]%(routines.length/6));
+ const index=(j.id+designCount*data.visits[7][j.id])%routines.length;
  if(legacy)j.steps??=['Pop','Wipe','Patch'];
  else j.steps=routines[index].split(' ');
  j.format=9;
@@ -1753,7 +2092,7 @@ function treatmentArt(v,ok,live,tint,pressed){
   }else if(!face?.popped.includes(i)){
    const amount=pressed&&pad.idx===i?clamp((performance.now()-pad.holdSince)/320,0,1):0;
    spotArt(x,y,big&&!face?.softened.includes(i),amount);
-   if(a==='Pop'&&pattern()%3===2&&face.popped.length===i){
+   if(a==='Pop'&&orderedPop()&&face.popped.length===i){
     at(x,y-31,1,0,()=>poly(Y,[-6,-12,7,-12,7,-6,13,-6,0,6,-12,-6,-6,-6],2.5))
    }
   }else if(!face.wiped.includes(i)){
@@ -1794,18 +2133,26 @@ function treatmentIcon(a,x,y,s=1){
   if(a==='Ice'){box(-17,-18,34,35,A,3);shine(-4,-4,12,F)}
  })
 }
+function orderedPop(){
+ const p=pattern(),tier=job().tier;
+ return p%3===2||tier>=1&&p===4||tier>=2&&p===0||tier===3&&p===1
+}
 function popHint(stage){
  const a=faceAction(stage);
- if(a==='Pop')return ['Tap or hold each spot','Pop yellow spots twice','Follow the yellow arrow'][pattern()%3];
+ if(a==='Pop'){
+  const twice=blemishes(variant()).some(pt=>pt.big);
+  if(orderedPop())return twice?'Follow arrow. Yellow twice!':'Follow the yellow arrow';
+  return twice?'Pop yellow spots twice':'Tap or hold each spot'
+ }
  return ({Pores:'Pull the blackheads up',Whites:'Slide whiteheads inward',Mask:'Scrub away the mask',Dots:'Trace dots in order',Peel:'Drag each strip down',Steam:'Hold the frozen spots',Mud:'Scrub off the mud',Mites:'Tap the purple mites',
  Wipe:'Swipe the foam away',Ice:'Hold each red spot',Rinse:'Swipe to rinse bubbles',Gems:'Set gems in order',Blush:'Brush both cheeks',Patch:'Tap both cheeks to patch'})[a]
 }
 function separateSpots(){return ['Whites','Pores'].includes(data.rooms[7]?.steps?.[0])}
 function blemishes(v,first=false){
- const p=(v+data.visits[7][v])%6;
- const pts=[[-69,31],[66,30],[-44,-71],[40,-72],[0,-53],[-40,78],[40,76],[0,17]];
+ const p=(v+data.visits[7][v])%designCount,tier=data.rooms[7].tier??0;
+ const pts=v===7?[[-84,9],[83,8],[-49,-75],[49,-72],[0,-60],[-48,74],[48,72],[0,86]]:[[-69,31],[66,30],[-44,-71],[40,-72],[0,-53],[-40,78],[40,76],[0,17]];
  const order=separateSpots()?(first?[0,1,2,3]:[5,6,7,4]):[[0,1,2,3,7],[0,1,4,5,6,7],[0,1,4,3,2],[0,1,7,2,3,6],[0,1,5,6,4,3,2],[0,1,2,3,4,5,6,7]][p];
- return order.map((k,i)=>({x:pts[k][0]+3*cos(p+k),y:pts[k][1]+3*sin(k+p),big:p%3===1&&i%2===0}))
+ return order.map((k,i)=>({x:pts[k][0]+3*cos(p+k),y:pts[k][1]+3*sin(k+p),big:p%3===1&&i%2===0||(i*3+p)%7<tier*2}))
 }
 function spotArt(x,y,big=false,pressure=0){
  at(x,y,(big?1.21:1)*(1+pressure*.29),-.13,()=>{
@@ -1822,10 +2169,14 @@ function facePatch(x,y,col){
  })
 }
 function portrait(v,f,tint,live=false){
- const ok=f.every(a=>a===1),skin=[peach,brown,Q,rgb(0xffd1ae),rgb(0xd98150),peach][v];
- const hair=[O,K,R,V,N,B][v],shirt=[G,T,B,Y,A,petal][v];
+ const ok=f.every(a=>a===1),skin=[peach,brown,Q,rgb(0xffd1ae),rgb(0xd98150),peach,peach,Q][v];
+ const hair=[O,K,R,V,N,B,N,N][v],shirt=[G,T,B,Y,A,petal,T,C][v];
  const face=live?job().skin:null,pressed=live&&pad&&faceAction(pad.phase)==="Pop"&&pad.idx>=0&&!pad.fired;
  const wince=idleWink()||mood()||pressed||live&&pad?.idx>=0&&pad.moved&&skinGesture(faceAction())||live&&effect&&now-effect.time<180;
+ if(v===6)for(let a of [-1,1])at(0,0,1,0,()=>{
+  oval(87,-101,38,36,hair,4);
+  squig(90,-105,1.46,.19,K);ln([82,-125,95,-128,107,-120],3,brown);
+ },a);
  if(v===1||v===4)for(const a of [-1,1])oval(a*91,-66,42,49,hair,4);
  if(v===3)blob(hair,[-108,78,-108,-71,-72,-119,78,-112,109,-73,118,77,64,101,-75,102],4);
  blob(shirt,[-113,137,-98,99,-41,86,45,84,93,98,118,137],4);
@@ -1836,7 +2187,17 @@ function portrait(v,f,tint,live=false){
   if(v===1||v===3)oval(110,31,7,9,Y,2.5)
  },a);
  blob(skin,[-103,-47,-82,-98,-20,-117,70,-106,101,-70,108,5,99,60,68,95,12,110,-46,103,-94,71,-106,9],4.2);
- if(v===0||v===5){
+ if(v===6){
+  blob(hair,[-105,-27,-113,-70,-83,-109,-25,-120,21,-119,92,-101,107,-57,99,-22,81,-74,34,-98,12,-88,0,-99,-16,-88,-19,-99,-75,-82,-94,-40],3.7);
+  for(let a of [-1,1])at(0,0,1,0,()=>ribbon(90,-77,T),a)
+ }else if(v===7){
+  ln([-64,-83,-48,-93,-32,-97],4,cream);dot(-22,-99,3,cream);
+  for(let a of [-1,1])at(0,0,1,0,()=>{
+   ln([19,-39,33,-44,53,-41,66,-46],8,hair);
+   ln([73,-73,85,-59,89,-41],2.4,brown)
+  },a);
+  ribbon(0,123,petal)
+ }else if(v===0||v===5){
   sloppy(hair,[-103,-14,-120,-96,-84,-82,-99,-129,-52,-108,-13,-143,-2,-115,48,-135,51,-111,107,-119,115,-64,100,-22,77,-89,34,-98,22,-87,-24,-99,-72,-86,-84,-44,-89,-61],4);
   ln([-53,-114,-39,-105,-21,-119],2.4);
   if(v===5)ln([43,-115,57,-106,76,-111],3,F)
@@ -1860,17 +2221,33 @@ function portrait(v,f,tint,live=false){
   if((v===1||v===3)&&!wince)ln([59,y-14,68,y-22],3);
   if(ok&&equipped(9))for(let i=0;i<3;i++)shine(43+18*i,9+i*4,8,Y)
  },a);
+ if(v===6){
+  ln([-13,-12,-1,-17,14,-12],5);
+  for(let a of [-1,1])at(0,0,1,0,()=>{
+   ln([69,-15,101,-22],5);
+   oval(43,-11,31,31,null,5,K);oval(43,-11,31,31,null,2,V);
+   ln([23,-29,28,-34,36,-37],2.8,F);
+   for(let [x,y] of [[24,19],[35,30],[40,23],[51,34],[28,38],[49,22],[60,47],[79,55],[67,58]])dot(x,y,2.2,brown)
+  },a)
+ }
  ln([-3,-6,-11,16,5,21,9,18],3);
  if(ok)happy(0,50,1.49);
  else if(wince)oval(0,52,13,17,K,3);
  else if(v%2)ln([-25,59,-18,49,-6,58,5,48,17,55,26,50],3.7);
  else{blob(K,[-27,60,-18,44,5,42,26,57,5,53,-6,57],2);box(-13,49,10,10,F,2)}
+ if(v===7)for(let a of [-1,1])at(0,ok?-3:0,1,0,()=>{
+  blob(hair,[-3,28,15,16,37,19,56,35,68,37,80,23,77,46,61,51,41,46,19,36,0,42],3.3);
+  ln([14,26,27,25,46,37],2.6,brown)
+ },a);
  treatmentArt(v,ok,live,tint,pressed);if(live)peculiar(7,f)
 }
 function popPhase(){return job().progress.findIndex(p=>p<1)}
 function skinLayout(){
  const base=H-190;
- return {base,cy:round((base+109)/2),scale:min(1.53,(base-113)/292)}
+ const v=variant(),cy=round((base+109)/2),scale=min(1.53,(base-113)/292);
+ if(v<firstNew)return {base,cy,scale};
+ const h=patientHeight(7,v),sc=min(scale,(base-159)/(h+141));
+ return {base,cy:max(cy,round(150+h*sc)),scale:sc}
 }
 function popIcon(i,x,y,s=1){
  at(x,y,s,0,()=>{
@@ -1889,7 +2266,7 @@ function popTable(){
   let x=210+a*(178-13*(i%2)),y=139+(base-194)*i/3;
   oval(x,y,10+i,10+i,A,2);dot(x-3,y-4,3,F)
  }
- roomTop();mark(861+v);
+ roomTop();if(v>=firstNew)introduction(v,cy,scale);mark(861+v);
  at(210+wobble()+escapeOffset(),cy,scale,0,()=>pen(.71,v,()=>portrait(v,f.progress,colors[f.tint],true)));
  const list=faceSet(phase),total=faceCount(phase);
  pts.forEach(({x,y},i)=>{
@@ -1925,7 +2302,8 @@ function doFace(phase,i,gesture=false){
  if(screen!=='table'||phase!==popPhase())return;
  const j=job(),s=j.skin,pts=blemishes(j.id,phase===0),list=faceSet(phase),n=faceCount(phase),a=faceAction(phase);
  if(i<0||i>=n||list.includes(i))return;
- if((a==='Gems'||a==='Dots'||a==='Pop'&&pattern()%3===2)&&list.length!==i){react('OUCH!');notice(a==='Pop'?'Follow the arrow':'Next is '+(1+list.length));sound('bad');return}
+ j.begun=true;
+ if((a==='Gems'||a==='Dots'||a==='Pop'&&orderedPop())&&list.length!==i){mistake();react('OUCH!');notice(a==='Pop'?'Follow the arrow':'Next is '+(1+list.length));sound('bad');return}
  flash='';
  if(a==='Pop'&&pts[i].big&&!s.softened.includes(i)){
   s.softened.push(i);effect={time:now,i,point:pts[i],word:'Again!'};sound('splat');dirty=true;save();return
@@ -1944,7 +2322,7 @@ function doFace(phase,i,gesture=false){
  if(a==='Pores'&&equipped(12))toss(px,py,8,12);
  if(['Wipe','Rinse','Ice'].includes(a)&&list.length===n)stains=[];
  sound(cue,.89+list.length*.035);effect={time:now,i,point:pts[i],word};
- if(j.progress.every(p=>p===1)){data.coins+=40;sound('win');go('reveal')}
+ if(j.progress.every(p=>p===1))payClinic()
  dirty=true;save()
 }
 function faceTrace(x,y){
@@ -1967,21 +2345,25 @@ function popHelp(top){
 data.visits??=[];
 data.waiting??=[];
 for(const k of lineup){
+ if(data.rooms[k])data.rooms[k].tier??=0;
+ for(const old of Object.values(data.waiting[k]||{}))old.tier??=0;
  const s=data.rooms[k]??=blankJob();
- data.visits[k]??=clients[k].map(()=>0);
+ data.visits[k]??=[];
+ for(let i=0;i<clients[k].length;i++)data.visits[k][i]??=0;
  data.waiting[k]??={};
- if(k!==2)s.id??=s.n%3;
+ if(k!==2){s.id??=s.n%3;trackCase(s)}
  if(k===7)prepareFace(s);else prepareTray(s,k);
 }
 function visits(){return data.visits[room][variant()]}
-function pattern(){return (variant()+visits())%clients[room].length}
+// The six puzzle layouts stay fixed as the roster grows.
+function pattern(){return (variant()+visits())%designCount}
 function rotateCase(delta,complete=false){
- const curr=job(),shelf=data.waiting[room],count=clients[room].length;
+ const curr=job(),shelf=data.waiting[room],count=patientCount(room);
  const id=(variant()+delta+count)%count,n=curr.n+Number(complete);
  if(complete)data.visits[room][curr.id]++;else shelf[curr.id]=curr;
  const next=shelf[id]||blankJob(n);
  delete shelf[id];next.n=n;next.id=id;
- data.rooms[room]=next;
+ data.rooms[room]=next;trackCase(next);
  if(room===7)prepareFace(next);else prepareTray(next,room);
  effect=null;pad=null;save()
 }
@@ -2038,14 +2420,15 @@ function progressCheck(done){
  sound(jobFx(challengeSlot));dirty=true;flash='';
  if(done){tracing=null;finish(challengeSlot)}else save()
 }
+function stitchCount(){return 6+pattern()%3+job().tier}
 function stitchPoint(i,v,t){
- let n=6+v%3;
+ let n=stitchCount();
  const x=210+sin(i*.72+v*1.52)*[17,38,25,12,42,19][v]+(i%2===0?-1:1)*(v%2?1:-1)*(48+10*cos(i+v));
  return [x,t+151+i*316/(n-1)]
 }
 function sewing(s,v,t){
  const design=pattern();
- let n=6+design%3,cs=[Q,F,C,T,pine,V],pts=Array.from({length:n},(_,i)=>stitchPoint(i,design,t));
+ let n=stitchCount(),cs=plushColors,pts=Array.from({length:n},(_,i)=>stitchPoint(i,design,t));
  sloppy(cs[v],[52,t+119,364,t+116,368,t+493,48,t+491],3);
  for(let j=0;j<14;j++){
   let y=t+130+j*25;ln([61,y,61,y+11],1.7);ln([353,y+2,353,y+13],1.7)
@@ -2065,12 +2448,12 @@ function sewing(s,v,t){
 }
 function stitch(i){
  let s=job().mini;
- if(i===s.count){s.count++;progressCheck(s.count===6+pattern()%3)}
+ if(i===s.count){s.count++;progressCheck(s.count===stitchCount())}
  else if(i>s.count)notice('Next hole is '+(s.count+1))
 }
 function bite(s,v,t){
- let n=4+pattern()%3,w=297/n,center=t+298;
- oval(210,center,166,155,[G,V,O,A,T,C][v],4);
+ let n=min(8,4+pattern()%3+job().tier),w=n>6?322/n:297/n,center=t+298;
+ oval(210,center,166,155,monsterColors[v],4);
  blob(petal,[44,center-105,355,center-114,373,center+93,310,center+131,77,center+112,36,center+28],3);
  plate(59,center-81,302,171,K,3);
  for(let i=0;i<15;i++)ln([61+20*i,center,71+20*i,center],3,Y);
@@ -2079,7 +2462,7 @@ function bite(s,v,t){
   let y=center+(done?0:up?-44:44);
   if(!done&&pad?.o?.id==='brace'+i&&pad.moved)y=clamp(pad.y,center-64,center+64);
   if(!done){let a=up?-1:1;ln([x-7,center+10*a,x,center,x+7,center+10*a],3,Y)}
-  at(x,y,1.45,0,()=>tooth(0,0,up?1:-1,F));
+  at(x,y,min(1.45,w/32),0,()=>tooth(0,0,up?1:-1,F));
   box(x-9,y-8,18,16,done?G:Y,2.5);
   if(done)ln([x-w*.5,y,x+w*.5,y],3,L);
   region(x,y,w-1,74,'brace'+i,()=>{if(!done){s.marks.push(i);progressCheck(s.marks.length===n)}},'Tooth '+(i+1))
@@ -2128,21 +2511,21 @@ function bonusBoard(t){
    at(x,y+128,2.63,-.34+i*.24,()=>buttonEye(0,0,colors[(job().tint+(i-match+3)%3)%6]));
    region(x,y+128,98,102,'button'+i,()=>{
     if(i===match)progressCheck(true);
-    else{notice('Try the same color');sound('bad')}
+    else{mistake();notice('Try the same color');sound('bad')}
    },'Button '+(i+1))
   }
   message='Which one matches?'
  }else{
-  const n=4+pattern()%3,phase=data.still?0:now/440;
+  const n=min(8,4+pattern()%3+job().tier),cols=n>6?4:3,phase=data.still?0:now/440;
   box(42,y-165,336,358,name==='fluff'?sky:petal,3);
   if(name!=='fluff')plate(49,y-116,322,264,K,3);
   for(let i=0;i<n;i++){
-   let x=106+i%3*103,cy=y-66+Math.floor(i/3)*161;
+   let x=cols===4?87+i%4*82:106+i%3*103,cy=y-66+Math.floor(i/cols)*161;
    if(name==='fluff'){
     x+=16*cos(phase+i);cy+=43*sin(phase+i*4);
     if(!marks.includes(i))floss(x,cy,1.42)
    }else{
-    at(x,cy,3.22,.05*sin(i),()=>tooth(0,0,i<3?1:-1,F));
+    at(x,cy,cols===4?2.53:3.22,.05*sin(i),()=>tooth(0,0,i<cols?1:-1,F));
     if(name==='drill'){x+=15*sin(phase+i*2);cy+=20*cos(phase*1.45+i)}
     if(!marks.includes(i)){
      if(name==='plaque'){puddle(x,cy,lime,1.42,.3);squig(x,cy,.9,.25,pine)}
@@ -2150,7 +2533,7 @@ function bonusBoard(t){
     }
    }
    if(marks.includes(i)){shine(x,cy,18,Y);continue}
-   region(x,cy,84,88,name+i,()=>{
+   region(x,cy,cols===4?66:84,88,name+i,()=>{
     if(marks.includes(i))return;
     marks.push(i);progressCheck(marks.length===n)
    },name+' '+(i+1))
@@ -2177,7 +2560,7 @@ function pitBoard(){
    const next=c.bolts||0;
    oval(x,py,24,25,i<next?G:next===i?Y:F,3);label(i+1,x,py,16,K,21,.24);
    region(x,py,65,65,'nut'+i,()=>{
-    if(i!==next){notice('Next is '+(next+1));return}
+    if(i!==next){if(i>next)mistake();notice('Next is '+(next+1));return}
     c.bolts=next+1;sound('wrench');flash='';save();
     if(c.bolts===n)finishPit()
    },'Nut '+(i+1))
@@ -2191,7 +2574,7 @@ function pitBoard(){
    at(x,y,1,0,()=>{poly(A,shapes[i],3.3);ln([-14,11,1,-7],4,F)});
    region(x,y,100,96,'glass'+i,()=>{
     if(i===match)finishPit();
-    else{sound('bad');notice('Check the outline');sound('bad')}
+    else{mistake();notice('Check the outline');sound('bad')}
    },'Glass '+(i+1))
   }
  }
@@ -2321,25 +2704,23 @@ function arcade(){
  let start=146,gap=21,h=(H-start-gap-103)/2;
  lineup.forEach((k,i)=>{
   const x=i%2?310:109,w=182,mid=start+(h+gap)*Math.floor(i/2)+h/2;
-  let j=data.rooms[k],done=j.progress.every(v=>v===1);
+  let j=data.rooms[k],done=j.progress.every(v=>v===1),today=k===featuredGame();
   mark(240+k);
   at(x,mid,1,[-.057,.048,.035,-.044][i],()=>pen(1.22,3+k*4,()=>{
    let a=w/2,b=h/2;
    cutPaper(k,a,b);
-   const sc=min(1.09,(h-53)/177);
+   const sc=min(1.09,(h-(today?115:92))/180);
    const bounce=data.still?0:sin(i*4+Math.floor(now/165)*.54)*2.7;
-   at(0,-16+bounce,sc,[-.144,.113,-.036,.13][i],()=>pen(1.37,k*6+1,()=>[badBear,badMonster,badCar,badFace][i]()));
-   at(-1,b-20,1,[.061,-.067,-.07,.044][i],()=>{
-    sloppy(cream,[-89,-18,-19,-20,91,-18,87,-6,94,15,17,19,-94,15,-87,1],3,1.68);
-    scrawl(titles[k],2,-2,17,K,.016*sin(k+1),165,.177)
-   });
+   at(0,(today?-23:-36)+bounce,sc,[-.144,.113,-.036,.13][i],()=>pen(1.37,k*6+1,()=>[badBear,badMonster,badCar,badFace][i]()));
+   at(-1,b-38,1,[.061,-.067,-.07,.044][i],()=>rankStrip(k));
+   if(today)dailyTicket(k,b);
    let n=k===2?(data.day-1)*6+data.done:j.n+Number(done);
    if(n){star(-a+10,-b+9,16,Y,2.2);label(n,-a+10,-b+9,10,K,16,.22)}
    if(k!==2&&j.progress.some(z=>z>0)&&!done){
-    let x=a-16,y=b-58;oval(x,y,13,13,F,2);poly(G,[x-4,y-7,x+7,y,x-4,y+7],1.7)
+    let x=a-16,y=b-96;oval(x,y,13,13,F,2);poly(G,[x-4,y-7,x+7,y,x-4,y+7],1.7)
    }
   }));
-  region(x,mid,w+5,h+6,'game'+k,()=>enter(k),titles[k])
+  region(x,mid,w+5,h+6,'game'+k,()=>enter(k),titles[k]+'. '+rankTitle(k)+'. '+data.stars[k]+' stars'+(today?'. '+ticketText(k):''))
  });
  at(137,H-52,1,-.047,()=>{
   sloppy(Y,[-64,-25,-9,-29,65,-23,60,3,67,27,-60,24,-68,0],3.8);
@@ -2374,7 +2755,19 @@ function specialLine(){
  ][jobCode(room,i)]
 }
 // Reusable close-ups. Only committed moves are saved. Boards resume after closing.
+function pairValues(seed,tier){
+ if(!tier)return [[0,2,1,1,0,2],[2,0,2,1,1,0],[1,0,2,2,0,1],[0,1,2,0,2,1]][seed%4];
+ const n=tier+3,vals=Array.from({length:n*2},(_,i)=>i%n);
+ let r=seed+37;
+ for(let i=vals.length-1;i>0;i--){
+  r=r*16807%2147483647;
+  const j=r%(i+1);
+  [vals[i],vals[j]]=[vals[j],vals[i]]
+ }
+ return vals
+}
 function puzzleBoard(t,mode,hint,state,seed,finishBoard,id){
+ const tier=activeTier(),pace=data.still?0:tier;
  const garage=room===2,m=state.marks,cy=t+289;
  const title=garage?{meter:'Air pump',pairs:'Fuse box',catch:'Loose bolts',shape:'Patch the tire',order:'Panel dents'}[mode]:
   ({1:'Patchwork',3:'Wind me up',7:'Flea circus',8:'New crown',10:'Fill the gap',14:'Sugar bugs',15:'Bubble pairs'})[id];
@@ -2386,7 +2779,7 @@ function puzzleBoard(t,mode,hint,state,seed,finishBoard,id){
   flash='';sound(cue,1+.055*m.length);m.push(index);dirty=true;
   if(m.length===count)finishBoard();else save()
  }
- function miss(msg){notice(msg);sound('bad')}
+ function miss(msg){mistake();notice(msg);sound('bad')}
  if(mode==='shape'){
   const n=(seed*3+(garage?cSeed():visits()))%4;
   box(66,cy-148,288,160,paint,3);
@@ -2409,41 +2802,46 @@ function puzzleBoard(t,mode,hint,state,seed,finishBoard,id){
   }
   message=id===8?'Match the white dots':'Tap the matching shape'
  }else if(mode==='meter'){
+  const hits=3+tier,tolerance=difficulty.zone[pace],width=pace?604*tolerance:77;
   const target=[.26,.66,.39,.76,.54][(seed+m.length*2)%5];
-  const pos=data.still?(state.pos??.06):.5+.45*sin(now/610+seed);
+  const pos=data.still?(state.pos??.06):.5+.45*sin(now/difficulty.meterMs[pace]+seed);
   box(57,cy-22,306,54,F,3.2);
-  box(59+302*(target-.127),cy-19,77,48,G,1.8);
+  box(59+302*target-width/2,cy-19,width,48,G,1.8);
   poly(Y,[55+302*pos,cy-50,70+302*pos,cy-50,63+302*pos,cy+6],3);
   if(garage)tire(210,cy-110,48);
-  else if(id===10){tooth(210,cy-114,1,F,3.2);dot(210,cy-110,21-6*m.length)}
+  else if(id===10){tooth(210,cy-114,1,F,3.2);dot(210,cy-110,21-18*m.length/hits)}
   else at(210,cy-106,1.9,m.length*1.2,()=>altIcon(0,1,0,0,1,0));
   const strike=()=>{
-   if(abs(pos-target)>.135){miss('Aim for green!');return}
-   state.pos=.06;move(m.length,3,garage?'pump':id===10?'fizz':'wrench')
+   if(abs(pos-target)>tolerance){miss('Aim for green!');return}
+   state.pos=.06;move(m.length,hits,garage?'pump':id===10?'fizz':'wrench')
   };
   if(data.still){
    for(let a of [-1,1])button(210+114*a,cy+120,67,61,a<0?'<':'>',()=>{state.pos=clamp(pos+.095*a,.02,.98);dirty=true;sound('tap')},A,20)
   }
   button(210,cy+120,data.still?128:213,63,garage?'Pump':id===10?'Fill':'Wind',strike,Y,18);
-  message=(data.still?'Move to green':'Tap on green')+'   '+m.length+'/3'
+  message=(data.still?'Move to green':'Tap on green')+'   '+m.length+'/'+hits
  }else if(mode==='pairs'){
-  const vals=[[0,2,1,1,0,2],[2,0,2,1,1,0],[1,0,2,2,0,1],[0,1,2,0,2,1]][seed%4];
-  for(let i=0;i<6;i++){
-   const x=104+106*(i%3),y=cy-61+138*Math.floor(i/3),open=m.includes(i)||state.first===i,z=vals[i];
-   if(garage)box(x-42,y-50,84,102,open?mint:D,3);
-   else{oval(x,y,45,47,open?blush:A,3);dot(x-17,y-28,6,F)}
-   if(open)sticker(z,x,y,1.85);else label('?',x,y,28,garage?Y:K,39,.24);
-   if(!m.includes(i))region(x,y,96,113,'pair'+i,()=>{
+  const vals=pairValues(seed,tier),cols=tier?4:3,rows=Math.ceil(vals.length/cols);
+  for(let i=0;i<vals.length;i++){
+   const row=Math.floor(i/cols),across=min(cols,vals.length-row*cols);
+   const x=210+(i%cols-(across-1)/2)*(tier?84:106),y=cy+(row-(rows-1)/2)*(rows===3?109:138);
+   const open=m.includes(i)||state.first===i,z=vals[i];
+   at(x,y,tier?.82:1,0,()=>{
+    if(garage)box(-42,-50,84,102,open?mint:D,3);
+    else{oval(0,0,45,47,open?blush:A,3);dot(-17,-28,6,F)}
+    if(open)sticker(z,0,0,1.85);else label('?',0,0,28,garage?Y:K,39,.24)
+   });
+   if(!m.includes(i))region(x,y,tier?82:96,tier?103:113,'pair'+i,()=>{
     if(state.first===i)return;
     if(state.first==null){state.first=i;flash='';sound('peek');save();return}
     const first=state.first;state.first=null;
-    if(vals[first]===z){m.push(first);move(i,6,garage?'zap':'fizz')}
+    if(vals[first]===z){m.push(first);move(i,vals.length,garage?'zap':'fizz')}
     else{state.first=i;miss('Try another pair');save()}
    },'Tile '+(i+1))
   }
-  message='Match the pairs   '+m.length/2+'/3'
+  message='Match the pairs   '+m.length/2+'/'+vals.length/2
  }else if(mode==='catch'||mode==='order'){
-  const count=4+seed%3,shift=data.still?0:now/480;
+  const count=4+seed%3+tier,shift=data.still?0:now/difficulty.drift[pace];
   box(42,t+137,336,335,paint,3);
   if(!garage&&room===1)for(let i=0;i<5;i++)tooth(87+i*61,t+298,1,F,2.1);
   for(let i=0;i<count;i++){
@@ -2662,7 +3060,7 @@ function toss(x,y,kind=room,n=6){
  bitsOfJunk=bitsOfJunk.slice(-54);dirty=true
 }
 function celebrate(x,y,kind=room){
- streak=now-lastHit<4200?min(99,streak+1):1;lastHit=now;
+ streak=now-lastHit<4200?min(99,streak+1):1;lastHit=now;countStreak();
  toss(x,y,kind);
  if(streak>1)sound(streak<4?'boop':'cascade',min(2,.74+streak*.1));
  if(equipped(20)||streak>=4)toss(x,y,3,equipped(20)?19:7);
@@ -2815,6 +3213,7 @@ const oddNames={
 };
 function rarity(k,s){
  if(k===2)return s.serial%5===4?Math.floor(s.serial/5)%4:-1;
+ if(s.id>=firstNew)return -1;
  let n=data.visits[k][s.id],r=n%3;
  return s.id===({0:[1,0,4],1:[4,5,2],7:[3,4,5]})[k][r]?r:-1
 }
@@ -2871,7 +3270,6 @@ function oddCar(c,col,bad,t){
   oval(-8,-52,55,41,A,3);oval(-20,-65,22,21,G,3);eyeball(-20,-70,12);
   oval(-8,-35,91,22,col,4);for(let i=-3;i<=1;i++)oval(i*21,-36,7,6,Y,2)
  }
- if(r>=0&&bad){if(c.jobs.includes(0))ln([-26,-53,-16,-38,-25,-32,3,-23],4);if(c.jobs.includes(5))mud(-50,-41,.91)}
  if(!bad&&c.ink)drawInk(c.ink,1);
  if(equipped(17))gear(17,25,-61,.76)
 }
@@ -2881,14 +3279,26 @@ const reviews={
  2:['I passed a bicycle!','I still smell like soup.','My dents were vintage.','Mum says I look fast.','No more mystery rattle.','Beep beep. Beep!'],
  7:['My pores moved out.','My mirror likes me.','No filter needed!','That one hit the wall!','I miss my spots.','My nose feels lighter.']
 };
+const grumbles={
+ 0:['That was my good ear.','I wanted less stuffing.'],
+ 1:['I liked that tooth.','I tasted the drill.'],
+ 2:['I miss the dent.','My wheels disagree.'],
+ 7:['I felt every one.','My nose needs a nap.']
+};
 function signPage(s){
  const k=room,carJob=k===2;
  let id=s.pageId??=data.pageCount=(data.pageCount||0)+1;
- let text=s.review??=reviews[k][(id-1+(carJob?s.serial:s.id))%6];
+ const saved=data.book.findIndex(p=>p.id===id),old=data.book[saved];
+ s.stars??=old?.stars??4;
+ if(!carJob)s.score??={total:40};
+ const lines=s.stars===3?grumbles[k]:reviews[k];
+ const personal=carJob?null:newPatients[k][s.id-firstNew]?.[2];
+ const text=s.review??=old?.text??personal??lines[(id-1+(carJob?s.serial:s.id))%lines.length];
  const copy=carJob?{model:s.model,serial:s.serial,color:s.color,original:s.original,all:s.all,decal:s.decal,jobs:[],ink:s.ink}:
  {id:s.id,recipe:s.recipe,tint:s.tint,steps:s.steps,progress:clean,fluffy:s.fluffy,limb:s.limb,fake:s.fake,patch:s.patch};
- const rec={id,k,text,stars:id%3?5:4,name:customer(k,s),visit:carJob?0:visits(),s:copy,worn:data.unlocks.filter(equipped)};
- if(data.book[0]?.id===id)data.book[0]=rec;
+ copy.tier=s.tier??0;
+ const rec={id,k,text,stars:s.stars,name:customer(k,s),visit:carJob?0:visits(),s:copy,worn:data.unlocks.filter(equipped)};
+ if(saved>=0)data.book[saved]=rec;
  else data.book.unshift(rec);
 }
 function comparison(s,y,h){
@@ -2956,8 +3366,8 @@ function sideTicket(x,y){
 function openSide(n,slot=0){
  const prev=screen==='odd'?side.back:screen;
  let carSlot=prev==='custom'?custom:prev==='shopfloor'?(screen==='odd'?side.slot:slot):0;
- if(room===2&&cars[carSlot].exit){
-  const available=cars.findIndex(c=>!c.exit);
+ if(room===2&&cars[carSlot].sent){
+  const available=cars.findIndex(c=>!c.sent);
   if(available>=0)carSlot=available;else return
  }
  const owner=room===2?cars[carSlot]:job();
@@ -3030,7 +3440,7 @@ function sideBoard(){
    button(128+165*(i%2),t+162+78*Math.floor(i/2),148,58,key,()=>launch(i),complete?mint:Y,15)
   });
   if(room===2&&side.back==='shopfloor'){
-   button(210,t+481,232,48,'Next car',()=>{let i=side.slot;do{i=(i+1)%6}while(cars[i].exit&&i!==side.slot);side.slot=i;openSide(index,i);side.menu=true},petal)
+   button(210,t+481,232,48,'Next car',()=>{let i=side.slot;do{i=(i+1)%6}while(cars[i].sent&&i!==side.slot);side.slot=i;openSide(index,i);side.menu=true},petal)
   }
   button(210,t+601,211,48,'Back to work',closeSide,F)
  }
@@ -3219,7 +3629,7 @@ function clothBoard(){
   },'squeak',39)
  }else{
   sideHint('Pick out fluff to find a baby toy');
-  at(210,315,s.done?.89:.55,.1,()=>plush((owner.id+1)%6,clean,V,true));
+  at(210,315,s.done?.89:.55,.1,()=>plush((owner.id+1)%patientCount(0),clean,V,true));
   targets(6,i=>[181+58*(i%2),248+68*Math.floor(i/2)],(x,y,i,done)=>{if(!done)floss(x,y,1.69)},'fluff',42)
  }
 }
@@ -3511,17 +3921,18 @@ function spotBoard(){
 // Input is shared across the close-up games. The garage keeps its six-bay controls.
 function selectKit(j){
  if(job().progress[j]===1){notice('Already fixed!');return}
- selected=selected===j?-1:j;flash='';sound(jobFx(j),.84);dirty=true;
+ job().begun=true;selected=selected===j?-1:j;flash='';sound(jobFx(j),.84);dirty=true;
 }
 function applyTask(i,keyboard=false){
  if(job().progress[i]===1)return;
  if(selected<0){selectKit(i);return}
- if(selected!==i){react('OUCH!');notice('Try the marked spot');sound('bad');return}
+ job().begun=true;
+ if(selected!==i){mistake();react('OUCH!');notice('Try the marked spot');sound('bad');return}
  const m=taskMode(i);
  if(m==='special'){startChallenge(i);return}
  if(m==='fit')finish(i);
- else if(m==='tap')stepTask(i,1/3);
- else if(keyboard)stepTask(i,1/3);
+ else if(m==='tap')stepTask(i,1/tapTotal(job()));
+ else if(keyboard)stepTask(i,1/tapTotal(job()));
  else{flash='';dirty=true}
 }
 function stepTask(j,d){
@@ -3536,12 +3947,8 @@ function finish(j){
  if(s.progress[j]===1)return;
  s.progress[j]=1;let pt=hotspot(j);celebrate(pt.x,pt.y);
  effect={time:now,j,word:kit(j)[3]};sound(jobFx(j));
- pad=null;go('table');
- if(s.progress.every(p=>p===1)){
-   data.coins+=40;
-   sound('win');go('reveal')
- }
- save()
+ if(s.progress.every(p=>p===1))payClinic();
+ else go('table')
 }
 function distanceAt(j,x,y){let p=hotspot(j);return Math.hypot(x-p.x,y-p.y)}
 function closeTo(j,x,y){
@@ -3559,7 +3966,7 @@ function arcadeDown(e){
  if(kit){
   let j=+o.id.slice(3);
   if(job().progress[j]===1){notice('Already fixed!');return}
-  selected=j;flash='';sound(jobFx(j),.84)
+  job().begun=true;selected=j;flash='';sound(jobFx(j),.84)
  }
  let work=screen==='table'&&!kit&&closeTo(selected,x,y);
  pad={id:e.pointerId,x0:x,y0:y,x,y,kit,old,o,moved:false,work,holdSince:performance.now(),anchor:work?y:null};
@@ -3569,6 +3976,7 @@ function arcadeDown(e){
  if(room===7&&screen==='table'&&(!o||o.id.startsWith('zit')||o.id.startsWith('step'))){
   pad.phase=popPhase();pad.idx=o?.id.startsWith('zit')?+o.id.slice(3):-1;
   if(o?.id.startsWith('step')&&+o.id.slice(4)!==pad.phase){pad=null;notice(popHint(popPhase()));return}
+  if(pad.idx>=0||o?.id==='step'+pad.phase)job().begun=true;
   if(glides(faceAction()))faceTrace(x,y)
  }
  if(screen==='challenge'&&o?.id!=='close'&&(room===0&&challengeSlot===0&&!choice(0)||bonusScene(challengeSlot)==='plaque')){
@@ -3604,7 +4012,7 @@ function arcadeMove(e){
  }
  if(!closeTo(selected,x,y)){d.work=false;return}
  if(!d.work){d.work=true;d.anchor=y;d.holdSince=performance.now()+140;return}
- if(m==='rub')stepTask(selected,min(64,Math.hypot(dx,dy))/172)
+ if(m==='rub')stepTask(selected,min(64,Math.hypot(dx,dy))/(difficulty.rub+difficulty.extraRub*job().tier))
 }
 function arcadeUp(e){
  if(!pad||e.pointerId!==pad.id)return;
@@ -3634,7 +4042,7 @@ function arcadeUp(e){
   if(d.kit&&!d.moved&&d.o.id===o?.id){if(d.old===selected)selected=-1;return}
   if(selected>=0&&(d.kit||!d.o||d.o.id.startsWith('spot')||d.work)){
    if(closeTo(selected,x,y)||d.work){applyTask(selected);save();return}
-   if(d.kit||o?.id.startsWith('spot')){if(d.kit&&d.moved)fling(x,y,selected);else react('OUCH!');notice('Aim for the yellow corners',1100);sound('bad');return}
+   if(d.kit||o?.id.startsWith('spot')){mistake();if(d.kit&&d.moved)fling(x,y,selected);else react('OUCH!');notice('Aim for the yellow corners',1100);sound('bad');return}
   }
   if(!o){selected=-1;flash='';return}
   if(o.id.startsWith('spot')&&!d.kit){applyTask(+o.id.slice(4));return}
@@ -3645,7 +4053,8 @@ function arcadeBack(){
  pad=null;
  if(screen==='arcade')return;
  tracing=null;
- if(screen==='odd')closeSide();else if(screen==='hands')leaveHands();
+ if(screen==='promoted')acceptPromotion();
+ else if(screen==='odd')closeSide();else if(screen==='hands')leaveHands();
  else if(screen==='store')go(returnTo);
  else if(['about','challenge'].includes(screen))go('table');
  else if(screen==='table'&&selected>=0){selected=-1;flash=''}
@@ -3657,7 +4066,7 @@ function countHold(){
  if(t<=pad.holdSince)return;
  const elapsed=t-pad.holdSince;
  pad.holdSince=t;
- stepTask(selected,elapsed/850)
+ stepTask(selected,elapsed/(difficulty.hold+(data.still?0:difficulty.extraHold*job().tier)))
 }
 function arcadeTick(){
  if(screen==='arcade'&&now-prankAt<700)dirty=true;
@@ -3670,15 +4079,172 @@ function arcadeTick(){
  if(screen==='table'&&effect){dirty=true;if(now-effect.time>=710)effect=null}
  countHold()
 }
+// Each game keeps its own career. Older jobs count for four stars each.
+const rankNames={
+ 0:['Intern','Stitcher','Fluff Nurse','Seam Surgeon','Head of Stuffing','Chief Cuddler'],
+ 1:['Tooth Counter','Rinse Assistant','Plaque Hunter','Fang Fitter','Molar Major','Royal Dentist'],
+ 2:['Bolt Sorter','Grease Monkey','Dent Doctor','Pit Boss','Chief Mechanic','Legend of the Yard'],
+ 7:['Towel Folder','Spot Spotter','Pore Patrol','Senior Squeezer','Skin Wizard','Glow Master']
+};
+const perks={0:{1:['New goal: Fluff Nurse']},1:{},2:{},7:{}};
+for(const k of lineup)data.stars[k]??=4*(k===2?(data.day-1)*6+data.done:(data.rooms[k].n??0));
+for(const k of [0,1,7])patientRanks.forEach((level,i)=>{
+ (perks[k][level]??=[]).push('New patient: '+clients[k][firstNew+i])
+});
+data.promotion??=null;
+if(data.promotion){room=data.promotion.k;screen='promoted'}
+function rank(k){
+ let r=0;
+ while(r+1<thresholds.length&&data.stars[k]>=thresholds[r+1])r++;
+ return r
+}
+function rankTitle(k){return rankNames[k][rank(k)]}
+function creditStars(k,n,slot=-1,pay=0){
+ const old=rank(k);
+ data.stars[k]+=n;
+ const level=rank(k);
+ if(level===old)return false;
+ const bonus=promotionRate*level;
+ data.coins+=bonus;
+ data.promotion={k,level,bonus,slot,pay};
+ go('promoted');sound('win');return true
+}
+function acceptPromotion(){
+ const p=data.promotion;
+ if(!p)return;
+ data.promotion=null;
+ if(p.k===2)depart(p.slot,p.pay);
+ else go('reveal')
+}
+function rankStrip(k){
+ const r=rank(k),lo=thresholds[r],hi=thresholds[r+1],total=data.stars[k];
+ const f=hi?(total-lo)/(hi-lo):1;
+ sloppy(cream,[-90,-39,-35,-40,8,-36,86,-39,91,-3,88,20,94,36,20,40,-31,36,-94,37,-87,18,-91,-4],3,1.72);
+ scrawl(titles[k],0,-22,16.5,K,.012*sin(k+1),165,.175);
+ ln([-80,-7,-32,-8,21,-5,81,-8],1.7,N);
+ scrawl(rankTitle(k),0,5,12.4,K,-.01,159,.162);
+ star(-73,24,9.5,Y,1.9);
+ label(total+(hi?'/'+hi:''),-36,24,10.8,K,52,.19);
+ box(-3,19,78,10,F,2.2);
+ if(f>0)box(-2,20,max(2,76*f),8,hi?G:M,0);
+ if(!hi)shine(74,20,11,Y)
+}
+function nameTag(k,x,y){
+ const title=rankTitle(k),w=min(184,26+title.length*12);
+ at(x,y,1,-.017,()=>{
+  sloppy(cream,[-w/2,-10,-5,-11,w/2,-10,w/2-3,10,8,12,-w/2-2,10],2.1,1.22);
+  scrawl(title,0,-1,12.6,K,.007,w-15,.166)
+ })
+}
+function promotionBadge(k,level){
+ for(let a of [-1,1])at(0,0,1,0,()=>{
+  sloppy(petal,[3,35,39,22,69,92,45,84,33,108,9,51],3.8);
+  ln([25,42,42,77],3,F);
+  ln([83,-20,107,-31],4);ln([88,-4,116,-7],3);
+  star(118,36,12,a>0?T:A,2.5);star(87,-57,9,Y,2.3)
+ },a);
+ let edge=[];
+ for(let i=0;i<36;i++){
+  let a=i*pi/18,r=i%2?58:67;
+  edge.push(cos(a)*r,sin(a)*r)
+ }
+ sloppy(backs[k],edge,3.8,1.6);
+ oval(0,0,51,51,M,3.2);
+ at(0,0,1,-.16,()=>{
+  star(0,0,46,Y,3.1);
+  oval(-10,-5,5,8,F,2.3);oval(9,-7,7,10,F,2.3);
+  dot(-8,-4,3);dot(8,-6,4);ln([-8,6,-1,11,8,8],3);
+  blob(T,[-2,12,2,11,5,10,5,19,0,20],2.1)
+ });
+ for(let i=0;i<5;i++)star(24*(i-2),76-abs(2-i)*5,11,i<level?Y:F,2.3)
+}
+function promotionPanel(){
+ const {k,level,bonus}=data.promotion,lines=(perks[k][level]||[]).slice(0,3);
+ const h=506+30*lines.length,t=round((H-h)/2);
+ paper();panel(t,h,'Promoted!');
+ scrawl(titles[k],210,t+87,18,K,.017,311);
+ at(210,t+193,1,-.065,()=>pen(.8,k+1,()=>promotionBadge(k,level)));
+ at(210,t+334,1,-.032,()=>{
+  sloppy(backs[k],[-163,-25,3,-22,160,-27,166,21,-16,25,-165,23],3.3);
+  scrawl(rankNames[k][level],0,-2,23,K,.008,298,.176)
+ });
+ coin(136,t+397,1.04);label('+'+bonus+' coins',237,t+397,19,K,154,.19);
+ lines.forEach((line,i)=>scrawl(line,210,t+434+30*i,14.5,K,.012,315));
+ button(210,t+h-48,227,52,'Continue',acceptPromotion,G,17);
+ regions.at(-1).title='Promoted to '+rankNames[k][level]+'. Bonus '+bonus+' coins. '+lines.join('. ')+' Continue'
+}
+// Local calendar dates keep the streak independent of daylight saving time.
+const dailyPay={base:30,step:10,cap:100};
+let nextDayCheck=0;
+data.daily??={};
+data.daily.date??='';
+data.daily.claimed??=false;
+data.daily.streak??=0;
+function localDate(){
+ const d=new Date(),two=n=>String(n).padStart(2,'0');
+ return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())
+}
+function dayNumber(date){return Date.parse(date)/86400000}
+function syncDaily(){
+ const d=data.daily,today=localDate();
+ if(today<=d.date)return false;
+ if(!d.claimed||dayNumber(today)-dayNumber(d.date)!==1)d.streak=0;
+ d.date=today;d.claimed=false;dirty=true;return true
+}
+function featuredGame(){return lineup[dayNumber(data.daily.date)%lineup.length]}
+function ticketDay(){return data.daily.streak+Number(!data.daily.claimed)}
+function dailyOffer(k){
+ if(data.daily.claimed||k!==featuredGame())return 0;
+ return min(dailyPay.cap,dailyPay.base+dailyPay.step*ticketDay())
+}
+function claimDaily(k){
+ syncDaily();
+ const bonus=dailyOffer(k);
+ if(bonus){data.daily.streak++;data.daily.claimed=true}
+ return bonus
+}
+function ticketText(k){
+ return (data.daily.claimed?'Come back tomorrow':'Today +'+dailyOffer(k))+'. Day '+ticketDay()
+}
+function dailyTicket(k,b){
+ const paid=data.daily.claimed;
+ at(14,14-b,1,-.044,()=>pen(.66,k+3,()=>{
+  sloppy(paid?mint:Y,[-71,-15,5,-17,70,-16,68,-6,64,0,71,5,69,16,13,17,-70,15,-70,6,-65,0,-71,-5],2.6);
+  for(let i=-11;i<14;i+=7)ln([22,i,22,i+3],1.7);
+  oval(-62,-12,6,6,R,2.2);dot(-64,-14,2,F);
+  if(paid){
+   scrawl('Come back',-22,-7,10.5,K,-.015,79,.16);
+   scrawl('tomorrow',-22,6,10.8,K,.02,77,.16)
+  }else scrawl('Today +'+dailyOffer(k),-21,-2,13.6,K,-.018,77,.17);
+  scrawl('Day',44,-7,10,K,.02,32,.17);label(ticketDay(),44,7,11,K,32,.19)
+ }))
+}
+function dailyLine(amount,y){
+ at(210,y,1,-.016,()=>{
+  ln([-93,2,-32,0,95,2],13,Y,2);
+  label('Daily special +'+amount,0,0,12.7,K,185,.18)
+ })
+}
+if(syncDaily())save();
 function price(c){
- const base=c.all.length*10,fast=max(0,15-Math.floor(c.elapsed/2000)),care=max(0,15-c.errors*5);
- const tip=orderTip(c);return {base,fast,care,tip,total:base+fast+care+tip}
+ const base=c.all.length*10+workBonus(c),fast=max(0,15-Math.floor(c.elapsed/2000)),care=max(0,15-c.errors*5);
+ const tip=orderTip(c),daily=c.daily??dailyOffer(2);
+ const fare=base+fast+care+tip,rush=c.rush&&rushOK(c)?fare:0;
+ return {base,fast,care,tip,daily,rush,total:fare+rush+daily}
 }
 function sendOff(){
- let c=cars[custom],pay=price(c).total;
- if(c.exit||c.jobs.length)return;
- signPage(c);c.exit=900;data.coins+=pay;data.takings+=pay;data.done++;
- go('shopfloor');pop(custom,'+'+pay);sound('go');notice('Paid '+pay+' coins!');
+ const c=cars[custom];
+ if(c.sent||c.exit||c.jobs.length||data.done>=6)return;
+ c.daily=claimDaily(2);
+ const p=price(c),pay=p.total;
+ const tips=Number(c.order.paint>=0)+Number(c.order.sticker>=0);
+ c.stars=jobStars(p,30+tipRate()*tips);
+ signPage(c);c.sent=true;c.exit=900;data.coins+=pay;data.takings+=pay;data.done++;
+ if(data.done===6)logDay();
+ if(!creditStars(2,c.stars+(data.done===6?dayGrade():0),custom,pay))depart(custom,pay)
+}
+function depart(slot,pay){
+ go('shopfloor');pop(slot,'+'+pay);sound('go');notice('Paid '+pay+' coins!');
 }
 function pick(i){
  let same=selected===i;clearTool();
@@ -3686,7 +4252,7 @@ function pick(i){
  sound(garageFx[selected]||'tap',.85)
 }
 function chooseCar(i){
- const c=cars[i];if(c.exit||c.arrive)return;
+ const c=cars[i];if(c.sent||c.exit||c.arrive)return;
  if(!c.jobs.length){if(selected===6&&c.decal<0)c.decal=0;custom=i;go('custom');sound('pop');return}
  if(selected===6){notice('Finish repairs first!');sound('bad');return}
  if(selected<0){
@@ -3702,9 +4268,9 @@ function chooseCar(i){
   if(id!==undefined)openHands(id,selected);else go('pit');
   return
  }
- if(selected<2)advance(i,1/3);
+ if(selected<2)advance(i,1/tapTotal(c));
 
- else if(keyAction)advance(i,1/4);
+ else if(keyAction)advance(i,1/(4+c.tier));
  else notice(hints[selected],2400)
 }
 function clearSelection(){selected=target=-1;drag=null}
@@ -3776,7 +4342,7 @@ function move(e){
  if(d.working!==i){d.working=i;d.rest=0;return}
  if(selected===5&&(!pitMode(cars[i],5)||cars[i].progress[5]>0)){
   if(target!==i)attach(i);
-  advance(i,min(48,Math.hypot(dx,dy))/157)
+  advance(i,min(48,Math.hypot(dx,dy))/(157+difficulty.extraRub*cars[i].tier))
  }
 }
 function up(e){
@@ -3830,10 +4396,12 @@ function tick(time){
  const dt=min(80,max(0,time-last));last=time;
  if(!document.hidden){
  now+=dt;
+ if(time>=nextDayCheck){nextDayCheck=time+1000;if(syncDaily())save()}
+ if(clinicWork()&&job().begun)job().elapsed+=dt;
  const next=data.still?0:Math.floor(now*.006)%3;
  if(next!==frame){frame=next;dirty=true}
  if(flash&&now>until){flash='';dirty=true}
- sparkTick();if(onArcade())arcadeTick();
+ rushTick(dt);sparkTick();if(onArcade())arcadeTick();
  if(screen==='pit'&&!data.still&&['meter','catch'].includes(pitMode(cars[pitCar],pitTool)))dirty=true;
  if(screen==='shopfloor'){
   if(drag&&drag.working>=0&&(selected===3||selected===4)){
@@ -3842,7 +4410,7 @@ function tick(time){
     d.rest+=dt;
     if(!d.fromTray||d.rest>=165){
      if(target!==i)attach(i);
-     advance(i,dt/(selected===3?880:740))
+     advance(i,dt/((selected===3?880:740)+(data.still?0:difficulty.extraHold*cars[i].tier)))
     }
    }
   }
@@ -3852,7 +4420,7 @@ function tick(time){
    if(c.arrive>0){c.arrive=max(0,c.arrive-dt);dirty=true}
    if(c.exit>0){
     c.exit=max(0,c.exit-dt);dirty=true;
-    if(!c.exit){cars[i]=newCar(i,true);save();sound('coin')}
+    if(!c.exit){save();sound('coin')}
    }
   });
   if(data.done>=6&&!cars.some(c=>c.exit))go('day');
