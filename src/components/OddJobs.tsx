@@ -63,7 +63,7 @@ export default function OddJobs() {
       {fly === "out" && createPortal(<Fly onSwat={swat} />, document.body)}
       {found && (
         <div ref={postscript} className="scroll-mb-6">
-          <p>p.s. nice swat. it got out of odd{"\u00a0"}jobs, four tiny hand-drawn games.</p>
+          <p>p.s. nice swat. it got out of odd{"\u00a0"}jobs, five tiny hand-drawn games.</p>
           <button
             ref={playButton}
             type="button"
@@ -106,7 +106,7 @@ export default function OddJobs() {
               </div>
               {playing && (
                 <iframe
-                  title="Odd Jobs, four hand-drawn games"
+                  title="Odd Jobs, five hand-drawn games"
                   className="min-h-0 w-full flex-1"
                   src={gameUrl}
                   onLoad={(event) => {

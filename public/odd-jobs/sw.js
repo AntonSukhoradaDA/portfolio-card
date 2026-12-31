@@ -1,6 +1,6 @@
 const root=self.registration.scope;
 const prefix='oops-arcade:'+root+':';
-const key=prefix+'v16';
+const key=prefix+'v19';
 const assets=['index.html','icon-192.png','icon-512.png','game.webmanifest'].map(file=>new URL(file,root).href);
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(key).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting())
