@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Fly from "@/components/Fly";
-import { linkClass } from "@/lib/styles";
+import OddJobsSticker from "@/components/OddJobsSticker";
 
 // The static host serves a folder's index.html at the folder; `next dev` does not.
 const gameUrl = process.env.NODE_ENV === "development" ? "./odd-jobs/index.html" : "./odd-jobs/";
@@ -63,35 +63,17 @@ export default function OddJobs() {
       {fly === "out" && createPortal(<Fly onSwat={swat} />, document.body)}
       {found && (
         <div ref={postscript} className="scroll-mb-6">
-          <p>
-            p.s. nice swat. {/* A button is its own box, so the comma needs help to stay on its line. */}
-            <span className="whitespace-nowrap">
-              <button
-                ref={playButton}
-                type="button"
-                className={`${linkClass} group cursor-pointer`}
-                onClick={play}
-                aria-haspopup="dialog"
-              >
-                <svg
-                  viewBox="0 0 32 32"
-                  aria-hidden="true"
-                  className="mr-1 inline-block size-[1.15em] align-[-0.2em] transition-transform group-hover:-rotate-12 group-focus-visible:-rotate-12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                >
-                  <rect x="1.5" y="7.5" width="29" height="17" rx="8.5" strokeWidth="2.6" />
-                  <path d="M10 12.5v7M6.5 16h7" strokeWidth="2.4" />
-                  <circle cx="20.5" cy="18" r="1.9" fill="currentColor" stroke="none" />
-                  <circle cx="24.5" cy="14" r="1.9" fill="currentColor" stroke="none" />
-                </svg>
-                play odd jobs
-              </button>
-              ,
-            </span>{" "}
-            four tiny hand-drawn games.
-          </p>
+          <p>p.s. nice swat. it got out of odd{"\u00a0"}jobs, four tiny hand-drawn games.</p>
+          <button
+            ref={playButton}
+            type="button"
+            className="odd-play mt-3 block cursor-pointer lg:mt-4"
+            onClick={play}
+            aria-haspopup="dialog"
+            aria-label="play odd jobs"
+          >
+            <OddJobsSticker />
+          </button>
           <dialog
             ref={dialog}
             aria-label="Odd Jobs"
