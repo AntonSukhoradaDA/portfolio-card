@@ -49,9 +49,8 @@ export default function Home() {
             <DiceIcon className="dice inline-block w-[0.9em] h-[0.9em] align-[-0.1em] mr-1" />
             monomakh
           </a>
-          {"\u00a0"}— an online property-trading board game to play with friends.
+          , an online property-trading board game to play with friends.
         </p>
-        <OddJobs />
         <ul className="flex flex-col gap-2 lg:gap-3 list-none">
           <li>
             business enquiries on{" "}
@@ -92,6 +91,7 @@ export default function Home() {
           <br />
           Anton
         </p>
+        <OddJobs />
       </main>
     </>
   );
