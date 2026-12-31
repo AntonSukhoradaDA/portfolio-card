@@ -8,6 +8,24 @@ import { linkClass } from "@/lib/styles";
 // The static host serves a folder's index.html at the folder; `next dev` does not.
 const gameUrl = process.env.NODE_ENV === "development" ? "./odd-jobs/index.html" : "./odd-jobs/";
 
+// Drawn, because iOS swaps the "↗" character for an emoji.
+function Arrow({ d, className }: { d: string; className: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      className={`inline-block size-[0.8em] align-[-0.02em] ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
 // An easter egg: a fly turns up a little after the page has settled, and
 // swatting it adds a postscript with the game. Nothing is rendered before that.
 export default function OddJobs() {
@@ -90,7 +108,8 @@ export default function OddJobs() {
                   className="cursor-pointer py-2 hover:underline"
                   onClick={() => dialog.current?.close()}
                 >
-                  ← back to portfolio
+                  <Arrow d="M14 8H2M7 3 2 8l5 5" className="mr-1.5" />
+                  back to portfolio
                 </button>
                 <a
                   href={gameUrl}
@@ -99,7 +118,8 @@ export default function OddJobs() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  open in tab ↗
+                  open in tab
+                  <Arrow d="M4 12 12 4M5.5 4H12v6.5" className="ml-1.5" />
                 </a>
               </div>
               {playing && (
