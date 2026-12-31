@@ -1,12 +1,12 @@
 {
   "id": "./",
-  "name": "Oops Arcade",
-  "short_name": "Oops Arcade",
-  "description": "Seven hand-drawn games about fixing things.",
-  "theme_color": "#151421",
-  "background_color": "#fff8dc",
+  "name": "Odd Jobs",
+  "short_name": "Odd Jobs",
+  "description": "Four hand-drawn games about fixing things.",
+  "theme_color": "#1841c2",
+  "background_color": "#1841c2",
   "display": "standalone",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "orientation": "portrait",
   "icons": [

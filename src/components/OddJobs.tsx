@@ -3,9 +3,10 @@
 import { useRef, useState } from "react";
 import { linkClass } from "@/lib/styles";
 
-const gameUrl = "./oops-arcade/index.html";
+// The static host serves a folder's index.html at the folder; `next dev` does not.
+const gameUrl = process.env.NODE_ENV === "development" ? "./odd-jobs/index.html" : "./odd-jobs/";
 
-export default function OopsArcade() {
+export default function OddJobs() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -50,13 +51,13 @@ export default function OopsArcade() {
               ))}
             </g>
           </svg>
-          play oops arcade
+          play odd jobs
         </button>{" "}
-        — seven tiny games about fixing things.
+        — four tiny hand-drawn games.
       </p>
       <dialog
         ref={dialog}
-        aria-label="Oops Arcade"
+        aria-label="Odd Jobs"
         className="arcade m-auto max-h-none max-w-none bg-neutral-950 text-white backdrop:bg-black/75"
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
@@ -84,7 +85,7 @@ export default function OopsArcade() {
           </div>
           {playing && (
             <iframe
-              title="Oops Arcade — seven repair games"
+              title="Odd Jobs — four hand-drawn games"
               className="min-h-0 w-full flex-1"
               src={gameUrl}
               onLoad={(event) => {
