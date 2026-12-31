@@ -596,7 +596,7 @@ function startDay(){
  data.done=data.takings=0;
  data.shift=shiftPlan(++data.day);
  cars.forEach((c,i)=>cars[i]=newCar(i,!data.still));
- for(const c of cars)meet(2,c);award();popReset();go('shopfloor')
+ for(const c of cars){meet(2,c);logVisitor(2,c)}award();popReset();go('shopfloor')
 }
 function repairTools(){return rank(2)>=1?[0,1,2,3,4,5,7]:[0,1,2,3,4,5]}
 function dayFaults(){
@@ -699,7 +699,15 @@ let screen='arcade',selected=-1,target=-1,custom=-1,drag=null,flash='',until=0,p
 const pos=i=>({x:i%2?313:107,y:round(107+step*(Math.floor(i/2)+.78)),flip:i%2?-1:1});
 const tx=i=>54+i%4*104, ty=i=>bench+(i<4?71:153);
 function region(x,y,w,h,id,event,title){regions.push({x,y,w,h,id,event,title})}
-function hit(x,y){return regions.findLast(o=>abs(o.x-x)<=o.w/2&&abs(o.y-y)<=o.h/2)}
+function hit(x,y){
+ const inside=o=>abs(o.x-x)<=o.w/2&&abs(o.y-y)<=o.h/2;
+ let r=regions.findLast(inside);
+ if(r?.id.startsWith('zit')){
+  const dist=o=>(o.x-x)**2+(o.y-y)**2;
+  for(const o of regions)if(o.id.startsWith('zit')&&inside(o)&&dist(o)<dist(r))r=o
+ }
+ return r
+}
 function notice(text,duration=1500){flash=text;until=now+duration;say.textContent=text;dirty=true}
 function pop(i,text,color=Y){pops.push({i,text,color,time:now});dirty=true}
 function clearTool(){selected=target=-1;flash='';drag=null;dirty=true}
@@ -747,7 +755,7 @@ function garage(){
 function header(){
  mark(3);
  // Somebody wrote the name straight onto the wall.
- scrawl('JUNKYARD',205,16,21,K,-.042,169,.15);
+ scrawl('JUNKYARD',204,16,20,K,-.042,stash.rooms[2]?.[2]!=null?141:169,.15);
  poly(F,[129,36,173,32,247,31,280,37,283,59,263,65,146,63,121,60],0);
  ln([125,40,191,37,277,38,260,41,146,49,267,43,131,58,275,57],8,F);
  scrawl('Garage',203,44,25,R,.02,141,.16);
@@ -889,7 +897,7 @@ function benchArt(){
 }
 function draw(){
  if(onArcade()){viewArcade();return}
- regions=[];pen(.82,2,garage);pen(.74,1,header);
+ regions=[];pen(.82,2,garage);furnish(2,bench);pen(.74,1,header);
  cars.forEach((c,i)=>{if(!c.exit)drawBay(c,i)});
  cars.forEach((c,i)=>{if(c.exit)drawBay(c,i)});pen(.77,6,benchArt);
  pops.forEach(({i,text,color,time})=>{
@@ -1352,6 +1360,8 @@ function headHome(){
 function enter(k){
  pad=null;effect=null;room=k;if(k===8)resetWash();popReset();
  helperAt=now+12000;stains=[];reaction=null;bitsOfJunk=[];streak=0;lastHit=-9999;startSound(k);
+ if(k===2){for(const c of cars)if(!c.sent)logVisitor(2,c)}
+ else logVisitor(k,job());
  if(resumeTrouble(k))return;
  if(k!==2&&!job().score)speak(k,job(),0,isBoss(k,job())?'Boss job! '+twists[k][0]:'');
  if(k===2){for(const c of cars)if(!c.sent)meet(2,c);award();go(data.done>=6?'day':'shopfloor');return}
@@ -1388,10 +1398,11 @@ function paintWall(k){
   blob(accent,[-10,H-79,12,H-67,19,H-26,30,H-35,38,H-8,76,H+8,-12,H+12],0)
  },a);
 }
-function onArcade(){return ['surprise','office','mail','cellar','promoted','shelf','book','odd','arcade','table','reveal','challenge','about','hands'].includes(screen)||screen==='store'&&['arcade','reveal'].includes(returnTo)}
+function onArcade(){return ['loot','surprise','office','mail','cellar','promoted','shelf','book','odd','arcade','table','reveal','challenge','about','hands'].includes(screen)||screen==='store'&&['arcade','reveal'].includes(returnTo)}
 function viewArcade(){
  regions=[];
- if(screen==='surprise')surpriseBoard();
+ if(screen==='loot')lootView();
+ else if(screen==='surprise')surpriseBoard();
  else if(screen==='office')office();
  else if(screen==='mail')mailbox();
  else if(screen==='cellar')cellar();
@@ -1454,7 +1465,7 @@ function backdrop(base,cy){
 }
 function table(){
  let s=job(),f=s.progress,v=variant(),{base,cy,scale}=layout();
- backdrop(base,cy);roomTop();
+ backdrop(base,cy);furnish(room,base);roomTop();
  let bump=effect&&now-effect.time<210?sin((now-effect.time)/35)*4:0;
  props(v,cy,scale,base);
  subject(room,v,f,210+wobble()+escapeOffset(),cy+bump+characterBounce(s,room),scale,colors[s.tint]);
@@ -1484,6 +1495,7 @@ function table(){
   at(x,y,1,[.018,-.023,-.03,.01][j],()=>{
     sloppy(selected===j?Y:done?mint:F,[-92,-35,90,-35,91,34,-91,34],selected===j?4:2.5,.9);
     instrument(room,j,-54,0,.98,.05*sin(j*4));
+    if(gearOn(2)&&!done&&taskMode(j)==='pull')powerArt(2,-24,9,.54);
     scrawl(kit(j)[0],31,-4,14.2,K,-.04,100,.16);
     if(done)ln([61,20,68,26,80,10],4,pine);
     else if(f[j]){box(-16,13,94,9,F,2);box(-15,14,92*f[j],7,G,0)}
@@ -2278,7 +2290,7 @@ function faceSet(phase){
 }
 function faceCount(phase){
  const a=faceAction(phase);
- if(['Patch','Blush','Steam','Shine'].includes(a))return 2;
+ if(['Blush','Steam','Shine'].includes(a))return 2;
  if(['Hairs','Sweat','Freckles','Mud','Peel','Mites','Gems','Pores','Whites','Mask','Dots'].includes(a))return 4;
  return blemishes(variant()).length
 }
@@ -2296,7 +2308,7 @@ function faceFinish(a,x,y,i,tint){
 }
 function treatmentArt(v,ok,live,tint,pressed){
  const s=data.rooms[7],a=live?faceAction():null,final=screen==='store'?'Patch':s.steps.at(-1),face=live?s.skin:null;
- const pts=blemishes(v);
+ const pts=blemishes(v),finishCount=final==='Patch'?pts.length:['Gems','Freckles'].includes(final)?4:2;
  const separate=separateSpots();
  if(!ok&&separate&&(!live||popPhase()===0)){
   blemishes(v,true).forEach(({x,y},i)=>{
@@ -2304,7 +2316,7 @@ function treatmentArt(v,ok,live,tint,pressed){
   })
  }
  pts.forEach(({x,y,big},i)=>{
-  if(ok){if(i<(['Gems','Freckles'].includes(final)?4:2))faceFinish(final,x,y,i,tint);return}
+  if(ok){if(i<finishCount)faceFinish(final,x,y,i,tint);return}
   const prep=!separate&&(live?popPhase()===0:true)&&s.steps.length===4?s.steps[0]:null;
   if(prep&&i<(prep==='Steam'?2:4)&&!face?.prep.includes(i)){
    facePrep(prep,x,y,i,live);
@@ -2325,13 +2337,13 @@ function treatmentArt(v,ok,live,tint,pressed){
    else if(clean==='Ice'){oval(x,y,18,16,petal,2.3);for(let k=-1;k<2;k++)squig(x+9*k,y-5,.47,1.5,Y)}
    else if(clean==='Rinse'){oval(x,y,17,17,A,2.6);dot(x-4,y-7,6,F);oval(x+13,y+7,7,7,F,2)}
    else at(x,y,.78,.19,()=>{floss(0,0,.98);oval(1,1,11,7,mustard,0);dot(18,-13,4,F)})
-  }else if(i<(['Gems','Freckles'].includes(final)?4:2)){
+  }else if(i<finishCount){
    if(face.patched.includes(i))faceFinish(final,x,y,i,tint);
    else if(a===final){
     if(['Gems','Freckles'].includes(final)){oval(x,y,15,16,face.patched.length===i?Y:F,2.7);label(i+1,x,y,11,K,14,.2)}
     else if(final==='Shine'){shine(x,y,19,Y);shine(x+12,y-14,7,F)}
     else if(final==='Blush')oval(x,y,22,12,blush,2);
-    else{oval(x,y,15,14,petal,0);star(x,y,16,null,2.4)}
+    else{oval(x,y,14,14,blush,2.1);ln([x-7,y,x+7,y],4,R);ln([x,y-7,x,y+7],4,R)}
    }
   }
   if(live&&needsHold(a)&&pad?.idx===i&&!pad.fired&&pad.phase===popPhase()){
@@ -2375,12 +2387,12 @@ function orderedPop(){
 function popHint(stage){
  const a=faceAction(stage);
  if(a==='Pop'){
-  const twice=blemishes(variant()).some(pt=>pt.big);
+  const twice=!gearOn(0)&&blemishes(variant()).some(pt=>pt.big);
   if(orderedPop())return twice?'Follow arrow. Yellow twice!':'Follow the yellow arrow';
   return twice?'Pop yellow spots twice':'Tap or hold each spot'
  }
  return ({Hairs:'Pluck the chin hairs',Sweat:'Dab the sweat away',Cream:'Rub the cream in',Fan:'Hold to fan each spot',Freckles:'Draw the freckles in order',Shine:'Polish both cheeks',Pores:'Pull the blackheads up',Whites:'Slide whiteheads inward',Mask:'Scrub away the mask',Dots:'Trace dots in order',Peel:'Drag each strip down',Steam:'Hold the frozen spots',Mud:'Scrub off the mud',Mites:'Tap the purple mites',
- Wipe:'Swipe the foam away',Ice:'Hold each red spot',Rinse:'Swipe to rinse bubbles',Gems:'Set gems in order',Blush:'Brush both cheeks',Patch:'Tap both cheeks to patch'})[a]
+ Wipe:'Swipe the foam away',Ice:'Hold each red spot',Rinse:'Swipe to rinse bubbles',Gems:'Set gems in order',Blush:'Brush both cheeks',Patch:'Patch every cleared spot'})[a]
 }
 function separateSpots(){return ['Whites','Pores','Hairs'].includes(data.rooms[7]?.steps?.[0])}
 function blemishes(v,first=false){
@@ -2503,13 +2515,14 @@ function popTable(){
   let x=210+a*(178-13*(i%2)),y=139+(base-194)*i/3;
   oval(x,y,10+i,10+i,A,2);dot(x-3,y-4,3,F)
  }
- roomTop();if(v>=firstNew&&!talking())introduction(v,cy,scale);mark(861+v);
- at(210+wobble()+escapeOffset(),cy+characterBounce(f,7),scale,0,()=>pen(.71,v,()=>{portrait(v,f.progress,colors[f.tint],true);mutation(7,f,false)}));
+ furnish(7,base);roomTop();if(v>=firstNew&&!talking())introduction(v,cy,scale);mark(861+v);
+ const cx=210+wobble()+escapeOffset(),center=cy+characterBounce(f,7);
+ at(cx,center,scale,0,()=>pen(.71,v,()=>{portrait(v,f.progress,colors[f.tint],true);mutation(7,f,false)}));
  const list=faceSet(phase),total=faceCount(phase);
  pts.forEach(({x,y},i)=>{
   if(i>=total||list.includes(i))return;
   if(faceAction()==='Mites'){const [dx,dy]=miteOffset(i);x+=dx;y+=dy}
-  region(210+x*scale,cy+y*scale,55,55,'zit'+i,()=>doFace(phase,i,true),faceAction()+' spot '+(i+1))
+  region(cx+x*scale,center+y*scale,55,55,'zit'+i,()=>doFace(phase,i,true),faceAction()+' spot '+(i+1))
  });
  if(effect&&now-effect.time<480){
   const {x,y}=effect.point,frac=(now-effect.time)/480;
@@ -2529,6 +2542,8 @@ function popTable(){
   at(x,y,size,[.02,-.03,.02,-.02][i],()=>{
    box(-55,-44,110,91,i===phase?Y:i<phase?mint:F,i===phase?4:2.5);
    treatmentIcon(f.steps[i],0,-12);scrawl(f.steps[i],0,25,15,K,.012,85);
+   const power=({Pop:0,Pores:1,Hairs:1,Wipe:3,Rinse:3})[f.steps[i]];
+   if(gearOn(power)&&i>=phase)powerArt(power,34,-17,.49);
    if(i<phase)ln([22,-24,30,-14,46,-33],4,pine)
   });
   region(x,y,115*size,95,'step'+i,()=>i===phase?notice(popHint(phase)):wrongStep(f.steps[i],faceAction()),f.steps[i])
@@ -2542,15 +2557,15 @@ function doFace(phase,i,gesture=false){
  j.begun=true;
  if((a==='Freckles'||a==='Gems'||a==='Dots'||a==='Pop'&&orderedPop())&&list.length!==i){mistake();react('OUCH!');notice(a==='Pop'?'Follow the arrow':'Next is '+(1+list.length));sound('bad');return}
  flash='';
- if(a==='Pop'&&pts[i].big&&!s.softened.includes(i)){
+ if(a==='Pop'&&pts[i].big&&!gearOn(0)&&!s.softened.includes(i)){
   s.softened.push(i);effect={time:now,i,point:pts[i],word:'Again!'};sound('splat');dirty=true;save();return
  }
  if(!gesture&&!keyAction&&(needsHold(a)||skinGesture(a)||a==='Mask')&&!s.half.includes(phase*10+i)){
   s.half.push(phase*10+i);notice('One more tap!');sound('tap');save();return
  }
- function markDone(index){if(!list.includes(index))list.push(index)}
+ function markDone(index){if(!list.includes(index)){list.push(index);findJunk(7,a)}}
  markDone(i);
- if(a==='Rinse'||equipped(16)&&a==='Wipe')pts.forEach((pt,k)=>{if(Math.hypot(pt.x-pts[i].x,pt.y-pts[i].y)<(equipped(16)?118:68))markDone(k)});
+ if(a==='Rinse'||(equipped(16)||gearOn(3))&&a==='Wipe')pts.forEach((pt,k)=>{if(Math.hypot(pt.x-pts[i].x,pt.y-pts[i].y)<(gearOn(3)?142:equipped(16)?118:68))markDone(k)});
  j.progress[phase]=list.length/n;
  const [cue,word]=({Hairs:['pluck','Twang!'],Sweat:['wash','Dry!'],Cream:['gloop','Smooth!'],Fan:['spray','Whoosh!'],Freckles:['twinkle','Dot!'],Shine:['pearl','Gleam!'],Pores:['pluck','Yoink!'],Whites:['squish','Squish!'],Mask:['gloop','Slick!'],Dots:['twinkle','Ding!'],Pop:['pop','Pop!'],Mud:['rub','Clean!'],Peel:['peel','Rip!'],Mites:['squeak','Got it!'],Steam:['spray','Melt!'],
  Wipe:['wash','Poof!'],Rinse:['fizz','Splash!'],Ice:['glass','Brr!'],Blush:['fluff','Puff!'],Gems:['pearl','Bling!'],Patch:['patch','Yay!']})[a];
@@ -2865,6 +2880,7 @@ function washProgress(step,i,value,cue){
  s.begun=true;row[i]=value>.998?1:value;dirty=true;idleWash=now+2900;hintWash=false;
  const old=s.progress[step];s.progress[step]=row.reduce((v,n)=>v+n,0)/row.length;
  if(row[i]===1&&!washGrid(a)){
+  findJunk(8,a==='Pick'?['Remote','Sock','Block','Pick'][i%4]:a);
   const {cx,cy,sx,sy}=washLayout();
   const [x,y]=a==='Blade'?[-150+(i+.5)*300/row.length,136]:washAt(i,a);
   celebrate(cx+x*sx,cy+y*sy);
@@ -2873,6 +2889,7 @@ function washProgress(step,i,value,cue){
   sound(cue)
  }else if(washGrid(a)&&Math.floor(old*9)!==Math.floor(s.progress[step]*9))sound(cue,.84+s.progress[step]*.35);
  if(s.progress[step]===1){
+  if(washGrid(a))findJunk(8,a);
   flash='';focus=-1;if(step<3){sound('fit');speak(8,s,1);interruption(s)}else payClinic()
  }
  if(row[i]===1||a==='Scrub')save()
@@ -2898,7 +2915,7 @@ function brush(x,y,d){
  const [u,v]=washLocal(x,y,d.g),a=job().steps[t];
  lastBrush=[u,v];
  for(let j=0;j<48;j++){
-  if(Math.hypot(j%6*50-125-u,Math.floor(j/6)*37.5-131.25-v)<washLevel.radius)
+  if(Math.hypot(j%6*50-125-u,Math.floor(j/6)*37.5-131.25-v)<washLevel.radius*(gearOn(3)?1.65:1))
    washProgress(t,j,1,a==='Foam'?'fizz':a==='Hose'?'spray':a==='Fluff'?'fluff':'wash')
  }
 }
@@ -2995,7 +3012,7 @@ function washMarks(g,t){
  if(needsGnome()){
   gnome(0,84,.94);
   zone(0,84,96,104,'gnome',()=>{
-   s.gnome=true;s.begun=true;sound('pluck');toss(g.cx,g.cy+82,8);dirty=true;focus=-1;save()
+   s.gnome=true;findJunk(8,'Gnome');s.begun=true;sound('pluck');toss(g.cx,g.cy+82,8);dirty=true;focus=-1;save()
   },'Pick up the garden gnome');return
  }
  if(washGrid(a)){
@@ -3049,7 +3066,7 @@ function washMarks(g,t){
 }
 function washTable(){
  const s=job(),g=washLayout(),{cx,cy,sx,sy,base}=g,t=washStep(),a=s.steps[t];
- paintWall(8);mark(600+s.id);roomTop();
+ paintWall(8);furnish(8,base);mark(600+s.id);roomTop();
  if(!talking()){bubble(210,124,304,34);scrawl(oddLines[g.odd]||rugLines[s.id],210,123,14,K,.005,265)}
  const draw=fn=>at(cx,cy,sy,0,fn,sx/sy);
  draw(()=>{
@@ -3089,7 +3106,7 @@ function washTable(){
   at(x,y,1,i%2?.028:-.032,()=>{
    box(-45,-39,90,78,i<t?mint:i===t?Y:F,i===t?4:2.5);
    at(0,-9,.88,.04,()=>washIcon(step));scrawl(step,0,24,13,K,.017,76);
-   if(i<t)ln([16,-21,24,-10,37,-27],4,pine)
+   if(i<t)ln([16,-21,24,-10,37,-27],4,pine);else if(gearOn(3)&&washGrid(step))powerArt(3,27,-18,.46)
   });
   region(x,y,94,83,'wash'+i,()=>i===t?notice(washTip(a)):wrongStep(step,a),step+'. '+washTip(step))
  })
@@ -3454,12 +3471,14 @@ function arcade(){
  regions.at(-1).x=381;regions.at(-1).y=29;
  oddSign(210,88,.955);
  region(210,90,394,74,'sign',()=>poke(0),'Poke the sign');
- let fx=flySide?276:143;
+ let fx=flySide?181:133;
  ln([fx-40,20,fx-29,25,fx-24,21],2,F);doodleFly(fx,33);
  region(fx,27,51,49,'fly',()=>poke(1),'Shoo the fly');
- at(flySide?150:279,28,1,-.3,()=>star(0,0,13,Y,3));
+ button(256,26,95,38,'Loot',()=>lootOpen(),Y,16);
+ if(stash.new)star(298,13,10,petal,2);
+ if(stash.badge>=0)badgeArt(stash.badge,100,42,.42);
  for(let a=0;a<2;a++){
-  const x=a?321:204,react=prank===a+2&&now-prankAt<470;
+  const x=a?331:flySide?133:181,react=prank===a+2&&now-prankAt<470;
   at(x,26,react?.88:.68,a?-.22:.19,()=>{
    if(!a){sticker(1,0,0,1.48,.17);dot(-5,-3,2.5);dot(6,-3,2.6);ln([-4,3,0,6,5,2],2)}
    else{tooth(0,0,1,F,1.4);dot(-6,-1,3);dot(7,-1,3);if(react)oval(1,9,8,9,K,2);else ln([-4,7,3,5,8,8],2.4)}
@@ -3748,7 +3767,7 @@ function contact(cue,progress){
 // Pull a blackhead up or slide a whitehead toward the middle of the face.
 function skinGesture(a){return a==='Hairs'||a==='Pores'||a==='Whites'||a==='Peel'}
 function dragAmount(a,d){
- return clamp((a==='Pores'||a==='Hairs'?d.y0-d.y:a==='Whites'?(d.x-d.x0)*(d.x0<210?1:-1):d.y-d.y0)/(a==='Peel'?39:55),0,1)
+ return clamp((a==='Pores'||a==='Hairs'?d.y0-d.y:a==='Whites'?(d.x-d.x0)*(d.x0<210?1:-1):d.y-d.y0)/(a==='Peel'?39:gearOn(1)&&(a==='Pores'||a==='Hairs')?30:55),0,1)
 }
 function pore(x,y,amount){
  at(x,y,1,0,()=>{
@@ -4200,7 +4219,7 @@ function earn(){
  if(s.done)return;
  s.done=true;
  remember(medals.side,room+'-'+side.name);award();
- if(!s.paid){data.coins+=10;s.paid=true}
+ if(!s.paid){sideFind(room,side.name);data.coins+=10;s.paid=true}
  celebrate(210,sideTop()+320);
  sound('coin');dirty=true;save()
 }
@@ -4780,16 +4799,35 @@ function spotBoard(){
   side.action=(x,y,p)=>{if(p==='down')chain(y>333?2:x<210?0:1)};return
  }
  if(name==='Zoom'){
-  sideHint('Search with the lens, tap tiny spots');
+  sideHint('Drag to a dot. Lift on yellow!  '+s.marks.length+'/6');
   const [u,v]=s.lens||[210,313];
-  oval(u,v,54,54,A,5);ln([u+35,v+39,u+66,v+69],12);
-  targets(6,pt,(x,y,i,done)=>{
-   if(done)shine(x,y,12,F);
-   else if(Math.hypot(x-u,y-v)<54)at(x,y,1.32,.1,()=>spotArt(0,0));
-   else dot(x,y,3.7,N)
-  },'pop',29);
-  const old=side.action;
-  side.action=(x,y,p,d)=>{s.lens=[x,y];if(p==='up')old(x,y,p,d)};return
+  const nearest=(x,y)=>Array.from({length:6},(_,i)=>i).find(i=>{
+   const [a,b]=pt(i);return !s.marks.includes(i)&&Math.hypot(x-a,y-b)<=31
+  });
+  const pick=nearest(u,v),ready=pick!==undefined;
+  for(let i=0;i<6;i++){
+   const [x,y]=pt(i);
+   if(s.marks.includes(i)){shine(x,y,14,F);continue}
+   dot(x,y,7,K);dot(x,y,4,petal);
+   sideZone(x,y,56,56,'dot'+i,()=>winPoint(i,6,'pop'),'Pop spot '+(i+1))
+  }
+  if(s.done)return;
+  // Keep a clear view of the whole search area from the top of the board.
+  const dir=side.dir??1,lx=dir<0?99:321,cy=188;
+  ln([u,v,lx,cy],2,K);oval(u,v,26,26,null,4,ready?Y:F);
+  const h=[lx+34*dir,cy+32,lx+54*dir,cy+54];
+  ln(h,15);ln(h,9,Q);oval(lx,cy,48,48,peach,6);
+  oval(lx,cy,47,47,null,3,ready?Y:A);
+  if(ready){
+   const [a,b]=pt(pick);at(lx+(a-u)*.52,cy+(b-v)*.52,1.42,0,()=>spotArt(0,0,true))
+  }else{ln([lx-10,cy,lx+10,cy],3);ln([lx,cy-10,lx,cy+10],3)}
+  ln([lx-34,cy-16,lx-23,cy-31],4,F);
+  side.action=(x,y,p,d)=>{
+   if(p==='down')side.dir=x<210?1:-1;
+   s.lens=[x,y];
+   const i=nearest(x,y);
+   if(p==='up'&&i!==undefined)winPoint(i,6,'pop')
+  };return
  }
  const vac=name==='Vacuum';
  sideHint(vac?'Move the vacuum over blocked pores':'Swipe the splats off the screen');
@@ -4820,7 +4858,7 @@ function applyTask(i,keyboard=false){
  if(m==='special'){startChallenge(i);return}
  if(m==='fit')finish(i);
  else if(m==='tap')stepTask(i,1/tapTotal(job()));
- else if(keyboard)stepTask(i,1/tapTotal(job()));
+ else if(keyboard)stepTask(i,(gearOn(2)&&m==='pull'?2:1)/tapTotal(job()));
  else{flash='';dirty=true}
 }
 function stepTask(j,d){
@@ -4833,7 +4871,7 @@ function stepTask(j,d){
 function finish(j){
  let s=job();
  if(s.progress[j]===1)return;
- s.progress[j]=1;let pt=hotspot(j);celebrate(pt.x,pt.y);
+ s.progress[j]=1;repairFind(room,s,j);let pt=hotspot(j);celebrate(pt.x,pt.y);
  effect={time:now,j,word:kit(j)[3]};sound(jobFx(j));
  if(s.progress.every(p=>p===1))payClinic();
  else{go('table');speak(room,s,1);interruption(s)}
@@ -4902,7 +4940,7 @@ function arcadeMove(e){
  const m=taskMode(selected);
  if(m==='pull'&&d.work){
    let f=job().progress[selected];
-   if(y>d.anchor)stepTask(selected,max(0,min(1,(y-d.anchor)/70)-f));
+   if(y>d.anchor)stepTask(selected,max(0,min(1,(y-d.anchor)/(gearOn(2)?38:70))-f));
    return
  }
  if(!closeTo(selected,x,y)){d.work=false;return}
@@ -4931,7 +4969,8 @@ function arcadeUp(e){
  if(d.phase!==undefined){
    if(d.phase!==popPhase())return;
    if(!d.fired&&d.idx>=0&&faceAction(d.phase)==='Mites')doFace(d.phase,d.idx,true);
-   else if(!d.fired&&o?.id.startsWith('zit')&&(!d.moved||d.idx<0))doFace(d.phase,+o.id.slice(3),d.moved&&d.idx<0);
+   else if(!d.fired&&d.idx>=0&&Math.hypot(x-d.x0,y-d.y0)<13)doFace(d.phase,d.idx);
+   else if(!d.fired&&o?.id.startsWith('zit')&&(d.idx<0||+o.id.slice(3)===d.idx&&!skinGesture(faceAction())))doFace(d.phase,+o.id.slice(3),d.moved&&d.idx<0);
    else if(!d.fired&&d.moved&&skinGesture(faceAction()))notice(popHint(d.phase));
    else if(o?.id.startsWith('step'))o.event();
    return
@@ -4949,6 +4988,7 @@ function arcadeUp(e){
 }
 function arcadeBack(){
  pad=null;
+ if(screen==='loot'){lootBack();return}
  if(screen==='arcade')return;
  tracing=null;
  if(['surprise','office','mail','cellar'].includes(screen))go('arcade');else if(screen==='shelf')openBook();else if(screen==='promoted')acceptPromotion();
@@ -4973,7 +5013,7 @@ function arcadeTick(){
  if(room===7&&screen==='table'&&faceAction()==='Mites'&&!data.still)dirty=true;
  if(pad?.phase!==undefined&&pad.idx>=0&&!pad.fired&&(faceAction()==='Pop'||needsHold(faceAction()))){
   dirty=true;
-  if(performance.now()-pad.holdSince>390&&hit(pad.x,pad.y)?.id===pad.o.id){pad.fired=true;doFace(pad.phase,pad.idx,true)}
+  if(pad.phase===popPhase()&&performance.now()-pad.holdSince>390&&(Math.hypot(pad.x-pad.x0,pad.y-pad.y0)<13||hit(pad.x,pad.y)?.id===pad.o.id)){pad.fired=true;doFace(pad.phase,pad.idx,true)}
  }
  if(screen==='table'&&effect){dirty=true;if(now-effect.time>=710)effect=null}
  countHold()
@@ -5202,7 +5242,7 @@ function award(summary=false){
  prizeUntil=now+2200;notice(prizeNote,2200);sound('win');save()
 }
 function prizeBanner(){
- if(now>=prizeUntil||screen==='surprise')return;
+ if(now>=prizeUntil||screen==='surprise'||screen==='loot')return;
  const y=screen==='table'?123:74;
  box(45,y-20,330,40,Y,3);star(67,y,12,O,2);
  scrawl(prizeNote,219,y-1,15,K,-.012,271)
@@ -5283,6 +5323,7 @@ function interruption(s,slot=-1){
   if(!bag.length)bag.push(0,1,2,3);
   variant=bag.splice(Math.floor(Math.random()*bag.length),1)[0]
  }
+ if(kind!=='boss')stash.seen[kind==='event'?'event'+variant:'hidden']=true;
  s.extraCase={order:n,kind,variant,phase:0,done:false,marks:[],pull:0};
  surpriseSlot=slot;
  go('surprise');say.textContent=surpriseTitle(s.extraCase);
@@ -5313,6 +5354,7 @@ function extraWin(e,i,x,y){
  if((m==='power'||m==='repair')&&i!==e.marks.length){
   notice(m==='power'?'Start with '+(1+e.marks.length):'Follow the outline');sound('bad');return
  }
+ if(['hunt','tug','wipe'].includes(m))findJunk(room,m[0].toUpperCase()+m.slice(1));
  e.marks.push(i);e.pull=0;flash='';focus=-1;
  burst(x,y,room,m==='tug');buzz(m==='tug'?32:13);
  sound(({power:'click',repair:'fit',fly:'buzz',run:'boing',hunt:'splat',tug:'pluck',wipe:'wash'})[m]);
@@ -5321,6 +5363,7 @@ function extraWin(e,i,x,y){
    e.phase++;e.marks=[];sound('cascade');say.textContent=extraHint(e)
   }else{
    e.done=true;
+   if(e.kind==='boss')findJunk(room,'Boss');
    const owner=surpriseOwner();owner.tip=e.kind==='boss'?50:10;
    effect=null;go(room===2?'shopfloor':'table');
    sound('win');notice('Extra work +'+owner.tip+' coins!',1500);speak(room,owner,3);
@@ -5626,6 +5669,7 @@ function pressure(){
  return d
 }
 function feelTick(){
+ if(foundName&&now-foundAt>=1600){foundName='';dirty=true}
  const d=pressure();
  if(screen==='table'&&!pad&&!comment&&now>remarkAt&&job().begun){
   speak(room,job(),2);remarkAt=now+19000
@@ -5665,14 +5709,27 @@ function stretchPixels(x,y,dx,dy,force){
   buf[v*P+u]=scratch[(iy-top)*188+ix-left]
  }
 }
-function magnify(x,y){
- const r=47,ox=clamp(x+(x<210?82:-82),56,364),oy=clamp(y-82,61,H-61);
+// Keep the lens still while the hand moves. Sample the actual target, never the lens itself.
+function magnify(d){
+ const o=d.o;
+ if(!o||d.fired||now-d.pressedAt<150||!(/^(zit|spot|extra-|piece|grime|fluff|bug|drill|brace|pin|knob|bolt)/.test(o.id)))return;
+ if(d.phase!==undefined&&d.phase!==popPhase()||screen==='surprise'&&d.stage!==surpriseOwner().extraCase.phase)return;
+ const target=regions.find(q=>q.id===o.id);
+ if(!target||Math.hypot(d.x-o.x,d.y-o.y)>90)return;
+ const a=o.id.startsWith('zit')?faceAction():'';
+ if(a&&glides(a))return;
+ const r=52,dir=o.x<210?1:-1;
+ const ox=clamp(o.x+dir*102,60,360),oy=clamp(o.y-98,63,H-63);
+ const pull=a&&skinGesture(a)?dragAmount(a,d):0;
+ const x=target.x,y=target.y+pull*(a==='Peel'?26:a==='Whites'?-9:-34);
+ if(Math.hypot(x-ox,y-oy)<86||Math.hypot(d.x-ox,d.y-oy)<73)return;
  const cx=round(ox*S),cy=round(oy*S);
  for(let a=-r*S;a<=r*S;a++){
-  const n=Math.floor(Math.sqrt(r*r*S*S-a*a)),row=clamp(round(y*S+a*.48),0,H*S-1)*P;
-  for(let b=-n;b<=n;b++)buf[(cy+a)*P+cx+b]=buf[row+clamp(round(x*S+b*.48),0,P-1)]
+  const n=Math.floor(Math.sqrt(r*r*S*S-a*a)),row=clamp(round(y*S+a*.64),0,H*S-1)*P;
+  for(let b=-n;b<=n;b++)buf[(cy+a)*P+cx+b]=buf[row+clamp(round(x*S+b*.64),0,P-1)]
  }
- ln([ox+33,oy+32,ox+53,oy+55],15);ln([ox+33,oy+32,ox+53,oy+55],9,Q);
+ const handle=[ox+dir*36,oy+35,ox+dir*55,oy+54];
+ ln(handle,15);ln(handle,9,Q);
  oval(ox,oy,r,r,null,6,K);oval(ox,oy,r,r,null,2,A);ln([ox-35,oy-14,ox-23,oy-29],3,F)
 }
 function feedback(){
@@ -5680,9 +5737,9 @@ function feedback(){
   const {x,y,dx,dy,t,strength}=elastic,age=now-t;
   stretchPixels(x,y,dx,dy,strength*Math.exp(-age/96)*cos(age/43))
  }
- burstArt();extractionArt();personalityArt();
  const d=pressure();
- if(data.prefs.lens&&d&&d.o?.id&&!/^(row|lane|car)/.test(d.o.id)&&now-d.pressedAt>105)magnify(d.x,d.y)
+ burstArt();extractionArt();personalityArt();findToast();
+ if(data.prefs.lens&&d)magnify(d)
 }
 function settingsRow(y){
  if(flash&&until>now)scrawl(flash,210,y+29,11,K,0,276);
@@ -5756,7 +5813,7 @@ function roach(x,y,z=1){
    ln([11*a,-10,19*a,-27,30*a,-34],2.6);dot(30*a,-34,3);
    for(let j=-1;j<2;j++)ln([12*a,6+j*12,26*a,j*14,33*a,6+j*15+(data.still?0:3*sin(now/91+j))],3)
   }
-  oval(0,6,21,25,N,3);ln([-13,10,13,12,-11,19,10,21],2.7,Q);
+  oval(0,6,21,25,N,3);dot(-9,14,3.3,Q);dot(7,13,2.5,Q);dot(2,22,3,Q);
   for(let a of [-1,1])eyeball(a*11,-8,a<0?12:15,loved);
   if(loved)happy(0,5,.51);
   if(desk.hat===1)crown(0,-28,.56);
@@ -5871,7 +5928,7 @@ function office(){
  scrawl('Barb says',279,y+104,13,N,.017,177);
  scrawl(deskLine(),278,y+137,13,K,-.015,185);
  region(94,y+143,132,156,'barb',()=>{chat++;gibber(9,0,4,chat%4,true);dirty=true},'Ask Barb about your work');
- box(18,y+203,384,57,Q,4);scrawl('Staff only',94,y+229,16,K,.017,130);
+ box(18,y+203,384,57,Q,4);scrawl(stash.badge<0?'Staff only':qualifications[stash.badge][0],94,y+229,16,K,.017,130);
  button(278,y+231,210,40,'Inbox '+unread(),()=>deskJump('mail'),Y,15);
  const ad=ads[adIndex];
  sloppy(backs[lineup[adIndex]],[24,y+286,403,y+279,393,y+451,21,y+456],4);
@@ -5934,6 +5991,483 @@ function cellar(){
 function lobbyTick(){
  if(['arcade','cellar'].includes(screen)&&now-petAt<1100)dirty=true
 }
+// Museum shelves use stable keys. Different jobs can yield the same specimen.
+const specimens={
+ 0:[
+ ['Thread','Pocket spaghetti','Best served with buttons.','Needle Yarn Snips Stitch'],
+ ['Fluff','Wild stuffing','Bites if you fold it.','Fluff Stuff'],
+ ['Button','Retired eyeball','Still watches the door.','Button Specs Twist'],
+ ['Stain','Gravy fossil','Older than the teddy.','Soap Dryer'],
+ ['Zip','Zip tooth','Escaped a cardigan.','Zip Unzip'],
+ ['Patch','Sad old patch','Has trust issues.','Patch Bandage Paw'],
+ ['Spring','Bed spring','Dreams of stairs.','Key'],
+ ['Ink','Sock ink','An autograph from a squid.','Cloth'],
+ ['Thorn','Tiny sword','A rose wants this back.','Tweezers'],
+ ['Bug','Flea CEO','Runs a very small circus.','Net Hunt'],
+ ['Pin','Runaway pin','Magnetic personality.','Magnet Tug'],
+ ['Lint','Sock beard','Grew in the dryer.','Roller Comb'],
+ ['Glitter','Eye glitter','We still find it in soup.','Drops'],
+ ['Gum','Pink cement','Stuck here since Tuesday.','Gum Wipe'],
+ ['Bear','Tiny tenant','Never paid teddy rent.','Stowaway'],
+ ['Crown','Velvet crown','Smells of royal jam.','Boss']],
+ 1:[
+ ['Tooth','Grumpy molar','Banned from smiling.','Pliers Pull Tug'],
+ ['Dust','Cavity dust','One hundred percent candy.','Drill Filler'],
+ ['Wire','Brace spaghetti','Al dente. Mostly metal.','Braces Bands Floss'],
+ ['Slime','Tongue jam','Do not spread on toast.','Scraper Cleaner Wipe'],
+ ['Tooth','False fang','Only works at midnight.','Crown Fake'],
+ ['Ice','Frozen drool','Melts when complimented.','Dryer'],
+ ['Stain','Plaque pancake','Absolutely no syrup.','Brush Polish Tartar'],
+ ['Bug','Sugar bug','Married to a jelly bean.','Vacuum Critters Hunt'],
+ ['Bubble','Spit bubble','Contains one small echo.','Rinse Mint Saliva Spray'],
+ ['Corn','Movie popcorn','Missed the whole film.','Tongs'],
+ ['Bone','Fish bone','Still asks for water.','Fish'],
+ ['Gum','Bubble boulder','Lasted seven chews.','Gum'],
+ ['Crown','Fairy crown','Paid for in loose teeth.','Boss']],
+ 2:[
+ ['Bolt','Bent bolt','Too shy to straighten up.','Hammer Panel'],
+ ['Glass','Window shard','Shows yesterday instead.','Wrench'],
+ ['Tyre','Pancake tyre','Flat out exhausted.','Wheel Pump'],
+ ['Rust','Rust nugget','Grows in wet pockets.','Welder'],
+ ['Patch','Paint peel','The car shed its coat.','Spray'],
+ ['Stain','Road pudding','Crunchy with gravel.','Sponge'],
+ ['Bubble','Engine burp','Still a bit spicy.','Coolant Exhaust'],
+ ['Bolt','Leftover part','Probably unimportant.','Pile Tug'],
+ ['Ink','Oil moustache','Makes a van look wise.','Oil Wipe'],
+ ['Bug','Spark gremlin','Charges rent by the volt.','Hunt'],
+ ['Crown','Hubcap crown','King of parallel parking.','Boss']],
+ 7:[
+ ['Pop','Pore pearl','A terrible necklace idea.','Pop Zoom Cluster'],
+ ['Pore','Blackhead plug','A tiny bath stopper.','Pores Strip Vacuum Tug'],
+ ['Bubble','Whitehead puff','Nobody ordered cream.','Whites Squeeze'],
+ ['Patch','Peel relic','Still remembers a nose.','Peel Mask'],
+ ['Bug','Face mite','Asked to keep the towel.','Mites Hunt'],
+ ['Hair','Lonely whisker','Searching for a chin.','Hairs Brows'],
+ ['Stain','Mud mask','Includes half a puddle.','Mud'],
+ ['Bubble','Soap planet','Population one bubble.','Wipe Rinse'],
+ ['Ice','Ice nugget','Chilling professionally.','Steam Ice'],
+ ['Ink','Sweat drop','Ran a tiny marathon.','Sweat Fan'],
+ ['Gum','Cream curl','Too smooth for school.','Cream'],
+ ['Pop','Lava lump','Hisses at the moon.','Volcano Splat'],
+ ['Crown','Pore crown','Found on Mount Zit.','Boss']],
+ 8:[
+ ['Corn','Floor snack','Aged under the sofa.','Pick'],
+ ['Rust','Carpet rock','Almost a mountain.','Chip'],
+ ['Dust','Dust bunny','Knows the vacuum by name.','Beat'],
+ ['Hair','Hair tornado','A cat left this weather.','Vacuum'],
+ ['Bug','Wool moth','Ate the dress code.','Shoo Hunt'],
+ ['Bubble','Foam egg','Hatches into wet socks.','Foam Rinse'],
+ ['Ink','Mystery drip','Mostly old lemonade.','Hose Dry'],
+ ['Stain','Jam island','Discovered by toast.','Scrub Wipe'],
+ ['Slime','Swamp stripe','One whole lane of muck.','Blade'],
+ ['Thread','Fringe knot','It tied itself. Honest.','Fringe Fluff Tug Line'],
+ ['Key','Lost key','Opens a smaller rug.','Lost'],
+ ['Remote','Stolen remote','Only changes the rug.','Remote'],
+ ['Sock','Left sock','Claims the right was wrong.','Sock'],
+ ['Block','Lone brick','Waits for a bare foot.','Block'],
+ ['Gnome','Lawn landlord','Charged the rug rent.','Gnome'],
+ ['Crown','Pile crown','The rug made an offer.','Boss']]
+};
+const stash=data.collection??={items:{},seen:{},decor:[],rooms:{},badge:-1,tools:[],boxes:0};
+const totalFinds=()=>Object.keys(stash.items).length;
+const totalJobs=()=>max(data.pageCount||0,data.book.length);
+const gearOn=i=>stash.tools.includes(i);
+let foundAt=-5000,foundName='';
+function findJunk(k,task,n=1,quiet=false){
+ const index=specimens[k]?.findIndex(row=>row[3].split(' ').includes(task));
+ if(!(index>=0)||n<=0)return;
+ const key=k+'-'+index;
+ if(!stash.items[key]&&!quiet){
+  foundName=specimens[k][index][1];foundAt=now;stash.latest=[k,index];stash.new=true
+ }
+ stash.items[key]=(stash.items[key]||0)+n
+}
+function repairFind(k,s,i,old=false){
+ const d=Number(s.recipe?.[i]||0),name=k===2?toolNames[i]:d?alternatives[k][i][d-1][0]:kits[k][i][0];
+ findJunk(k,k===1&&name==='Tongs'&&d===4?'Fish':name,1,old)
+}
+const sideAlias={'New paw':'Paw','Fake tooth':'Fake','Junk pile':'Pile'};
+function sideFind(k,name,old=false){findJunk(k,sideAlias[name]||name,1,old)}
+function logVisitor(k,s,visit=k===2?0:data.visits[k][s.id],odd=null){
+ const key=k+'-',id=k===2?s.model:s.id;
+ const snap={id,visit,persona:persona(k,s),serial:s.serial,model:s.model,color:s.color,steps:s.steps,recipe:s.recipe,tint:s.tint,boss:isBoss(k,s),mutant:strange(k,s)};
+ stash.seen[key+id]??=snap;
+ const rare=odd??rarity(k,s);
+ if(rare>=0)stash.seen[key+'rare'+rare]??=snap;
+ if(snap.mutant)stash.seen[key+'mutant']??=snap;
+ if(snap.boss)stash.seen[key+'boss']??=snap
+}
+function rememberRepairs(k,s,full){
+ if(k===2){
+  for(const i of s.all||[])if(full||!s.jobs.includes(i))repairFind(k,s,i,true)
+ }else if(k<2){
+  for(let i=0;i<4;i++)if(full||s.progress[i]===1)repairFind(k,s,i,true)
+ }else for(const [i,a] of (s.steps||[]).entries()){
+  const face=s.skin,parts=[face?.patched,face?.wiped,face?.popped,face?.prep];
+  const count=k===7?parts[s.steps.length-1-i]?.length:null;
+  if(k===8&&a==='Pick'){
+   for(let j=0;j<washCount(a,s.tier||0);j++)if(full||s.wash?.[i][j]===1)findJunk(k,['Remote','Sock','Block','Pick'][j%4],1,true)
+  }else findJunk(k,a,count??Number(full||s.progress[i]===1),true)
+ }
+ if(k===8&&s.gnome)findJunk(k,'Gnome',1,true);
+ const e=s.extraCase;
+ if(e){
+  stash.seen[e.kind==='event'?'event'+e.variant:'hidden']=true;
+  if(e.done&&e.kind==='boss')findJunk(k,'Boss',1,true)
+ }else if(full&&s.boss)findJunk(k,'Boss',1,true)
+}
+if(!stash.migrated){
+ for(const page of data.book){
+  const {k,s}=page;if(!lineup.includes(k))continue;
+  logVisitor(k,s,page.visit||0,oddNames[k].indexOf(page.name));rememberRepairs(k,s,true);
+  if(k===8&&page.name==='Turf')findJunk(8,'Gnome',1,true)
+ }
+ for(const k of lineup){
+  for(const s of k===2?cars:[data.rooms[k],...Object.values(data.waiting[k])]){
+   if(!s.begun&&!s.sent&&!s.score&&!s.extraCase)continue;
+   logVisitor(k,s);if(!s.pageId)rememberRepairs(k,s,false)
+  }
+  for(const name of activities[k])if(medals.side.includes(k+'-'+name))sideFind(k,name,true)
+ }
+ stash.migrated=true;save()
+}
+const qualifications=[
+ ['Trainee Goblin','Finish your first job',()=>totalJobs()>=1],
+ ['Lint Detective','Find 5 kinds of junk',()=>totalFinds()>=5],
+ ['Chief of Weird','Meet an odd customer',()=>medals.odd.length>0],
+ ['Senior Box Opener','Open 3 mystery boxes',()=>stash.boxes>=3],
+ ['Doctor of Dirt','Find 20 kinds of junk',()=>totalFinds()>=20],
+ ['Boss Whisperer','Collect a boss crown',()=>lineup.some(k=>stash.items[k+'-'+(specimens[k].length-1)])],
+ ['Minister of Bugs','Give Crumb wings',()=>desk.secret],
+ ['Dean of Nonsense','Finish 50 jobs',()=>totalJobs()>=50],
+ ['Junk Royalty','Fill every museum shelf',()=>totalFinds()===Object.values(specimens).flat().length]
+];
+const hiddenTools=[
+ ['Toilet plunger','Big spots pop in one go','Find 4 kinds of junk',4],
+ ['Suspicious spoon','Shorter pore and hair pulls','Find 9 kinds of junk',9],
+ ['Golden scissors','Faster pulls on toys and teeth','Find 15 kinds of junk',15],
+ ['Industrial vacuum','Wider rug and wipe strokes','Find 22 kinds of junk',22]
+];
+const unlockedTool=i=>totalFinds()>=hiddenTools[i][3];
+function findToast(){
+ if(!foundName||now-foundAt>1600||now<prizeUntil||!['table','shopfloor','reveal','custom'].includes(screen))return;
+ const y=screen==='table'?123:screen==='shopfloor'?75:84;
+ if(screen==='table'&&(pad||talking()||room===8||variant()>=firstNew))return;
+ box(85,y-16,250,32,Y,2.6);scrawl('Found '+foundName,210,y,13,K,0,232)
+}
+
+// Contents of the odd jobs lost property cupboard.
+function junkIcon(key,x,y,z=1){
+ at(x,y,z,-.09,()=>{
+  if(key==='Gnome')gnome(0,0,.68);
+  else if(key==='Thread'||key==='Hair'||key==='Wire'){
+   const p=[-24,-13,-8,5,6,-11,-2,-21,-10,-9,-4,14,10,18,18,5,13,1,8,7,19,17,25,10];
+   ln(p,7);ln(p,3,key==='Thread'?petal:key==='Hair'?N:L)
+  }else if(key==='Fluff'||key==='Dust'||key==='Lint'){fur(0,0,25,21,key==='Fluff'?F:key==='Dust'?Q:L,13);eyeball(-8,-3,7);dot(8,-5,3);ln([-4,7,3,9,10,5],2)}
+  else if(key==='Button')at(0,0,1.3,0,()=>buttonEye(0,0,V));
+  else if(key==='Bubble'){oval(0,0,20,19,A,3);oval(-16,11,10,10,F,2);dot(-6,-8,6,F);dot(17,-17,5,F)}
+  else if(key==='Pin'||key==='Thorn'){poly(key==='Pin'?L:pine,[-7,-15,4,-14,13,25],3);oval(-3,-16,10,9,key==='Pin'?R:lime,3)}
+  else if(key==='Spring')for(let i=-2;i<=2;i++)oval(i*2,i*10,16,6,null,3);
+  else if(key==='Zip'){box(-12,-21,25,42,M,3);box(-6,-14,13,17,F,2);ln([-9,13,8,14],4)}
+  else if(key==='Patch')patches(0,0,1.39);
+  else if(key==='Bug')critter(0,0,V,1.36);
+  else if(key==='Bear')at(2,0,.28,0,badBear);
+  else if(key==='Crown')crown(0,3,.66);
+  else if(key==='Tooth'){tooth(0,-4,1,Q,1.55);dot(6,4,4);dot(-6,4,3);ln([-8,-5,-2,0,9,-8],3)}
+  else if(key==='Slime'||key==='Ink'||key==='Stain'||key==='Gum'){
+   const c=({Slime:lime,Ink:ocean,Stain:brown,Gum:petal})[key];
+   blob(c,[-25,12,-13,-5,-13,-22,7,-16,17,2,28,12,10,22,-14,16],3);
+   dot(16,-16,5,c);dot(-5,-7,5,F);ln([-12,9,-3,6,11,9],2)
+  }else if(key==='Ice')treatmentIcon('Ice',0,0);
+  else if(key==='Corn')rugItem('Pick',3,0);
+  else if(key==='Bone'){ln([-16,13,16,-12],12);ln([-16,13,16,-12],7,F);for(let a of [-1,1]){oval(a*19,-a*9,7,7,F);oval(a*12,-a*17,7,7,F)}}
+  else if(key==='Bolt'){box(-6,-14,13,37,L);for(let i=0;i<4;i++)ln([-9,1+i*6,8,-3+i*6],2);poly(D,[-16,-21,9,-24,18,-15,14,-6,-12,-8],3)}
+  else if(key==='Glass'){poly(A,[-22,0,-6,-24,17,-6,22,23],3);ln([-8,-5,1,-13],4,F)}
+  else if(key==='Tyre')tire(0,0,24,true);
+  else if(key==='Rust')rugItem('Chip',0,1);
+  else if(key==='Pop')spotArt(0,0,true);
+  else if(key==='Pore'){oval(0,10,16,11,mustard,3);oval(0,-6,12,17,K,3);dot(-4,-11,4,L)}
+  else if(key==='Key'){ln([0,-9,0,24,10,22,11,13],9);ln([0,-9,0,24,10,22,11,13],4,M);oval(0,-12,13,12,M,3);dot(0,-12,5)}
+  else if(key==='Remote'||key==='Sock'||key==='Block')rugItem('Pick',['Remote','Sock','Block'].indexOf(key),0);
+  else{star(0,0,24,Y,3);shine(19,-17,10,F)}
+ })
+}
+function powerArt(i,x,y,z){
+ at(x,y,z,-.36,()=>{
+  if(i===0){box(-4,-32,9,44,Q);blob(R,[-24,18,-17,3,0,-2,18,4,25,21],3);box(-27,16,54,8,petal)}
+  if(i===1){box(-4,-6,8,38,L);oval(0,-13,18,23,L,3);eyeball(0,-14,10);ln([-9,0,0,3,9,-2],2)}
+  if(i===2)for(const a of [-1,1]){poly(Y,[a*-24,-32,a*4,-6,a*17,12,a*8,16,a*-21,-19],3);oval(a*14,19,11,11,M,3);dot(a*14,19,5);dot(0,0,4)}
+  if(i===3){box(-23,-18,35,38,V);ln([-17,-19,-17,-27,4,-26,5,-21],5);for(let a=0;a<3;a++)ln([-15,-9+a*7,3,-8+a*7],3);ln([11,4,25,8,25,-17],9);poly(L,[11,-19,15,-27,34,-27,36,-17],3);tire(-14,20,9);tire(7,19,7)}
+ })
+}
+function boxArt(x,y,z,open=false){
+ at(x,y,z,-.055,()=>{
+  sloppy(Q,[-37,-18,38,-19,35,37,-35,34],3.7);
+  box(-8,-14,15,49,M,2.3);
+  at(0,open?-53:-20,1,open?-.29:.046,()=>{box(-42,-11,84,20,O,3.5);box(-9,-11,18,20,Y,2.2)});
+  oval(0,10,18,17,F,3);label('?',0,10,21,K,30,.24);
+  for(let a of [-1,1])shine(45*a,-30+10*a,10,Y)
+ })
+}
+function badgeArt(i,x,y,z){
+ at(x,y,z,.09,()=>{
+  for(const a of [-1,1])poly(a>0?R:T,[a*2,6,a*21,8,a*22,41,a*10,33,a*6,42],3);
+  star(0,-3,36,backs[lineup[i%5]],3.4);
+  oval(0,-2,19,20,Y,2.5);junkIcon(['Button','Lint','Bug','Bolt','Stain','Crown','Bug','Tooth','Key'][i],0,-2,.55)
+ })
+}
+const decorNames=['Sour checks','Blob parade','Fish bones','Sock drawers','TV with legs','Lumpy sofa','Be nice','Lost tooth','Crumb fan','Disco ball','Fried egg','UFO'];
+const decorCats=['Wallpaper','Furniture','Posters','Decor'];
+const decorCost=i=>[70,85,60,55][Math.floor(i/3)]+i%3*15;
+function decorArt(i,x,y,z=1){
+ at(x,y,z,.04*sin(i),()=>{
+  if(i<3){
+   box(-29,-26,58,52,[lime,blush,lilac][i],3);
+   for(let n=0;n<4;n++)wallMark(i,n%2*27-14,Math.floor(n/2)*24-12,.71)
+  }else if(i===3||i===4){
+   for(const a of [-1,1])ln([20*a,14,23*a,29],6);
+   box(-29,-20,58,43,i===3?O:V,3);
+   if(i===3){for(const q of [-10,10]){box(-26,q-8,52,18,M,2);dot(1,q,3)}at(15,10,.54,-.2,()=>rugItem('Pick',1,0))}
+   else{ln([-13,-34,2,-20,19,-35],3);box(-24,-15,39,31,A);eyeball(-5,-1,11);dot(21,-8,4,Y);dot(21,6,4,R)}
+  }else if(i===5){
+   box(-31,-21,62,44,petal,4);box(-29,4,58,15,T);for(const a of [-1,1]){oval(a*29,3,10,16,blush);dot(a*22,25,4)}
+  }else if(i<=8){
+   box(-25,-32,50,64,[Y,sky,mint][i-6],3);
+   if(i===6){scrawl('BE',0,-11,14,K,0,42);scrawl('NICE',0,9,13,K,0,42)}
+   if(i===7){scrawl('LOST',0,-19,11,K,0,43);tooth(0,5,1,F,1.25)}
+   if(i===8)roach(0,0,.59);
+   dot(0,-28,3,R)
+  }else if(i===9){
+   ln([0,-36,0,-25],4);oval(0,0,26,26,A,3);
+   for(let a of [-1,0,1]){ln([-21,a*11,22,a*11],2);ln([a*11,-21,a*11,22],2)}
+   shine(-15,-15,13,Y);shine(23,13,9,F)
+  }else if(i===10){blob(F,[-32,12,-17,-21,8,-22,32,-12,24,16,-2,27],3);eyeball(0,1,13)}
+  else{oval(0,-5,20,19,A,3);eyeball(0,-6,10);oval(0,8,33,11,L,3);for(let j=-1;j<2;j++)dot(17*j,8,4,Y)}
+ })
+}
+function wallMark(i,x,y,z){
+ at(x,y,z,-.06,()=>{
+  if(!i){box(-13,-13,13,13,G,0);box(0,0,13,13,G,0)}
+  if(i===1){oval(-4,0,10,8,T,0);dot(7,6,5,T)}
+  if(i===2){ln([-14,-4,8,4,14,-2,13,8,8,4],3,V);ln([-7,-7,-4,6],3,V)}
+ })
+}
+function furnish(k,base,preview=null){
+ const [w,f,p,d]=preview||stash.rooms[k]||[];
+ const bay=k===2&&!preview,top=103;
+ if(w!=null){
+  box(-3,top,428,base-top,[lime,blush,lilac][w],0);
+  for(let y=top+28;y<base-19;y+=63)for(let x=29;x<420;x+=71)wallMark(w,x+sin(y)*8,y,1)
+ }
+ if(bay){
+  for(const [i,x] of [[f,107],[p,296],[d,353]])if(i!=null)decorArt(i,x,i===p?23:24,.43)
+ }else{
+  if(f!=null)decorArt(f,38,base-42,.91);
+  if(p!=null)decorArt(p,37,top+59,.99);
+  if(d!=null)decorArt(d,378,top+58,.97)
+ }
+}
+
+const lootTitles=['Junk Museum','Customer book','Mystery box','Room decor','Badges','Secret tools'];
+const lootTab={section:-1,k:0,index:0,category:0,prize:-1};
+const museumKeys=[...lineup,9],boxPrice=45;
+const unboxed=()=>decorNames.flatMap((_,i)=>stash.decor.includes(i)?[]:[i]);
+function lootOpen(section=-1){
+ const t=lootTab;
+ t.section=section;t.index=0;t.prize=-1;
+ if(t.k===9&&section!==1)t.k=0;
+ if(section===0&&stash.latest){[t.k,t.index]=stash.latest;stash.new=false}
+ if(section===1)t.index=max(0,entries(t.k).findIndex(r=>r.found));
+ if(section===4)t.index=max(0,stash.badge);
+ sound('page');go('loot')
+}
+function lootBack(){if(lootTab.section===-1)go('arcade');else lootOpen()}
+function lootHead(y,title){
+ glyph(35,y+24,'home',()=>go('arcade'),'All games');
+ scrawl(title,193,y+23,23,K,-.025,229);
+ coin(329,y+24,.75);label(data.coins,375,y+23,14,K,54);
+ if(lootTab.section>=0)button(210,y+660,194,51,'Back to loot',lootBack,F,16)
+}
+function lootView(){
+ const t=lootTab,i=t.section,y=round((H-704)/2);
+ paintWall(i<0?8:[0,1,2,7,8,2][i]);mark(819+i);
+ lootHead(y,i<0?'My loot':lootTitles[i]);
+ if(i<0)lootHome(y);
+ else if(i<2)cabinet(y);
+ else if(i===2)boxShop(y);
+ else if(i===3)decorate(y);
+ else employees(y,i===5)
+}
+function lootHome(y){
+ const total=Object.values(specimens).flat().length,people=museumKeys.flatMap(entries);
+ const notes=[totalFinds()+' / '+total,people.filter(e=>e.found).length+' / '+people.length,unboxed().length?boxPrice+' coins':'Sold out',stash.decor.length+' / '+decorNames.length,qualifications.filter(q=>q[2]()).length+' / 9',hiddenTools.filter((_,j)=>unlockedTool(j)).length+' / 4'];
+ for(let i=0;i<6;i++){
+  const x=i%2?310:110,h=y+153+183*Math.floor(i/2);
+  at(x,h,1,[.04,-.04,-.03,.024,.026,-.03][i],()=>{
+   sloppy([blush,lime,mustard,lilac,aqua,peach][i],[-89,-81,87,-84,92,80,-88,83],4);
+   if(i===0){box(-48,-54,98,67,F,3);box(-57,7,113,11,Q,3);junkIcon('Tooth',-20,-17,1.07);junkIcon('Bug',18,-19,.85);if(stash.new)star(67,-61,15,Y,3)}
+   if(i===1){box(-41,-65,83,81,F);box(-34,-59,68,68,T);at(0,-26,.32,0,badMonster);for(let n=0;n<4;n++)ln([-47,n*16-50,-33,n*16-50],4)}
+   if(i===2)boxArt(0,-23,1.13);
+   if(i===3){decorArt(1,-13,-30,1.2);decorArt(4,16,-11,1)}
+   if(i===4)badgeArt(max(0,stash.badge),0,-26,1.19);
+   if(i===5){powerArt(0,-17,-24,1.12);powerArt(2,22,-22,1.1)}
+   scrawl(lootTitles[i],0,36,16,K,.02,165);label(notes[i],0,61,13,K,143);
+  });
+  region(x,h,185,168,'loot'+i,()=>lootOpen(i),lootTitles[i]+' '+notes[i])
+ }
+ const txt=stash.badge<0?'No badge yet':qualifications[stash.badge][0];
+ button(209,y+651,328,58,'Staff  '+txt,()=>lootOpen(4),Y,16)
+}
+function entries(k){
+ if(k===9){
+  return [...interruptions,'Hidden job','Winged Crumb','The basement'].map((name,i)=>({name,found:i===6?openCellar():i===5?desk.secret:stash.seen[i===4?'hidden':'event'+i],desc:['No unpaid overtime.','Warranty void.','A very small thief.','Nobody signed the form.','One job inside another.','Now airborne.','It smells like snacks.'][i],hint:i===6?'Reach rank 2 in one game':i===5?'Poke the arcade sign':'Keep working through surprises'}))
+ }
+ const known=(name,id,desc,hint)=>({name,found:stash.seen[k+'-'+id],desc,hint});
+ const names=k===2?models:clients[k];
+ return [...names.map((name,i)=>known(name,i,'Regular customer',k!==2&&i>=6?'Reach rank '+patientRanks[i-6]+' here':k===2?'Watch for the next cars':'Use the customer arrows')),
+ ...oddNames[k].map((name,i)=>known(name,'rare'+i,'Rare visitor',k===2?'Every fifth car':'Try repeat visits')),
+ known(['Spare head','Spare mouth','Sneaker wheels',,,,,'Eye stalks','Flying fins'][k],'mutant','Mutation','Meet customer number 4'),
+ known(twists[k][0],'boss','Boss customer','Every tenth customer')]
+}
+function portraitEntry(k,o,x,y,z){
+ const snap=o.found;
+ if(k===2){car({...snap,jobs:[],color:snap.color??1,decal:-1},x,y+45*z,z);return}
+ const prev=room,old=data.rooms[k],id=snap.id,n=data.visits[k][id];
+ try{
+  room=k;data.visits[k][id]=snap.visit;
+  data.rooms[k]={...blankJob(),...snap,steps:snap.steps||['Pop','Wipe','Patch'],progress:clean};
+  subject(k,id,clean,x,y,.78*z,colors[snap.tint||0])
+ }finally{data.rooms[k]=old;data.visits[k][id]=n;room=prev}
+}
+function chooseLoot(i){lootTab.index=i;flash='';sound('peek');dirty=true}
+function roomSwitcher(y){
+ const t=lootTab,ks=t.section===1?museumKeys:lineup;
+ for(const dir of [-1,1]){
+  const x=210+160*dir;
+  oval(x,y,25,22,Y,3);ln([x-6*dir,y-10,x+6*dir,y,x-5*dir,y+10],4);
+  region(x,y,62,53,dir===1?'nextRoom':'prevRoom',()=>{
+   t.k=ks[(ks.indexOf(t.k)+ks.length+dir)%ks.length];
+   const first=t.section===1?entries(t.k).findIndex(row=>row.found):t.section===0?specimens[t.k].findIndex((_,i)=>stash.items[t.k+'-'+i]):0;
+   if(t.section!==3)t.index=max(0,first);
+   focus=-1;flash='';sound('page');dirty=true
+  },dir===1?'Next room':'Previous room')
+ }
+ scrawl(titles[t.k]||'Secrets',210,y,19,K,.017,245)
+}
+function cabinet(y){
+ const {section,k,index}=lootTab,people=section===1;
+ roomSwitcher(y+91);
+ const list=people?entries(k):specimens[k].map(([icon,name,desc,tasks],i)=>({icon,name,desc,found:stash.items[k+'-'+i],hint:({Fish:'Tongs and a fish bone',Remote:'Pick a remote',Block:'Pick a toy brick',Sock:'Pick a sock',Boss:'Beat the tenth customer',Hunt:'Catch hidden bugs',Gnome:'Find a lawn on a rug',Pile:'Try the Junk pile side job',Pick:'Pick a floor snack'})[tasks.split(' ')[0]]||'Try '+tasks.split(' ')[0]}));
+ const card=list[index],n=list.filter(r=>r.found).length;
+ box(21,y+132,378,229,cream,3.6);
+ const show=(o,i,x,h,z)=>{
+  if(!o.found){label('?',x,h,max(21,49*z),D,max(22,45*z));return}
+  if(!people)junkIcon(o.icon,x,h,1.85*z);
+  else if(k!==9)portraitEntry(k,o,x,h,.65*z);
+  else if(i===5)roach(x,h,1.65*z);
+  else if(i===6)hatch(x,h,.82*z);
+  else if(i===2)at(x,h,2*z,0,()=>doodleFly(0,0));
+  else if(i===1)tool(1,x,h,1.61*z);
+  else if(i===3)at(x,h,.7*z,0,badBear);
+  else if(!i)powerArt(3,x,h,1.55*z);
+  else boxArt(x,h,1.38*z,true)
+ };
+ const large=card.found&&people&&k!==9;
+ show(card,index,210,y+214,1);
+ scrawl(card.found?card.name:'Undiscovered',210,y+305,19,K,-.02,319);
+ const note=large?card.desc+' / '+personalities[card.found.persona]:card.desc;
+ scrawl(card.found?note:card.hint,210,y+337,14,K,.014,344);
+ label(n+'/'+list.length,69,y+155,13,K,76);
+ if(!people&&card.found)label('x'+card.found,354,y+155,14,N,64);
+ if(large){
+  at(344,y+238,.73,0,()=>{poly(K,[-18,-6,-11,-6,0,-15,0,15,-11,6,-18,6],2);ln([6,-8,11,0,6,8],3);ln([13,-14,21,0,13,14],3)});
+  region(210,y+221,330,152,'listen',()=>gibber(k,card.found.id,card.found.persona,1,true),'Hear '+card.name)
+ }
+ list.forEach((o,i)=>{
+  const x=75+i%4*90,h=y+400+61*Math.floor(i/4);
+  box(x-40,h-26,80,53,i===index?Y:o.found?F:L,i===index?4:2.4);
+  show(o,i,x,h,people ? .29 : .4);
+  region(x,h,82,56,'slot'+i,()=>chooseLoot(i),o.found?o.name:o.hint)
+ })
+}
+function buyBox(){
+ const t=lootTab,items=unboxed();
+ if(t.prize>=0||!items.length)return;
+ if(data.coins<boxPrice){notice('Need '+(boxPrice-data.coins)+' more coins');sound('bad');return}
+ const i=items[Math.floor(Math.random()*items.length)];
+ data.coins-=boxPrice;stash.decor.push(i);stash.boxes++;
+ t.prize=i;flash='';sound('cascade');buzz(22);focus=-1;save();dirty=true
+}
+function lookAtDecor(i){
+ lootOpen(3);lootTab.category=Math.floor(i/3);lootTab.index=i%3
+}
+function boxShop(y){
+ const t=lootTab,i=t.prize,remaining=unboxed().length;
+ scrawl(i>=0?'Look what fell out!':remaining?'One new room item':'All items collected',210,y+112,19,K,.02,366);
+ if(i<0)boxArt(210,y+290,2.65);
+ else{
+  boxArt(209,y+333,1.77,true);oval(210,y+234,81,79,F,4);decorArt(i,210,y+231,1.87);
+  for(let j=0;j<8;j++)shine(210+127*cos(.785*j),y+247+98*sin(.785*j),14,j%2?F:Y);
+  scrawl(decorNames[i],210,y+441,22,K,-.025,363)
+ }
+ noteAt(y+487,i>=0?'Yours in every room':remaining?remaining+' left. No repeats!':'You own all 12 decorations.');
+ if(i>=0){
+  button(210,y+545,243,52,'Place it',()=>lookAtDecor(i),G,18);
+  if(remaining)button(210,y+601,197,40,'Another box',()=>lootOpen(2),Y,14)
+ }else if(remaining)button(210,y+553,248,65,'Open  '+boxPrice+' coins',buyBox,Y,19);
+ else button(210,y+555,249,55,'Decorate',()=>lootOpen(3),G,18)
+}
+function decorate(y){
+ const t=lootTab,{k,category,index}=t,i=category*3+index;
+ const slots=stash.rooms[k]??=[null,null,null,null],using=slots[category]===i,owned=stash.decor.includes(i),cost=decorCost(i);
+ roomSwitcher(y+91);
+ const preview=slots.slice();preview[category]=i;
+ at(57,y+73,.73,0,()=>{
+  box(0,103,420,278,backs[k],4);furnish(k,381,preview);
+  at(210,242,1.01,0,()=>[badBear,badMonster,badCar,null,null,null,null,badFace,badRug][k]());
+  box(0,103,420,278,null,5)
+ });
+ scrawl(decorNames[i]+(using?'  On':'  Preview'),210,y+379,17,K,-.012,350);
+ decorCats.forEach((name,j)=>button(60+100*j,y+427,94,42,name,()=>{t.category=j;chooseLoot(slots[j]==null?0:slots[j]%3)},category===j?Y:F,12));
+ for(let j=0;j<3;j++){
+  const x=85+125*j,h=y+503,a=category*3+j;
+  box(x-55,h-41,110,81,index===j?Y:F,3);
+  decorArt(a,x,h,.95);if(stash.decor.includes(a))ln([x+31,h+21,x+37,h+28,x+48,h+15],4,pine);
+  region(x,h,111,85,'decor'+j,()=>chooseLoot(j),decorNames[a])
+ }
+ noteAt(y+566,using?'Tap remove to take it down':owned?'Ready to use':'One purchase for all five rooms');
+ button(210,y+606,265,43,using?'Remove':owned?'Place here':'Buy and place  '+cost,()=>{
+  if(!stash.decor.includes(i)){
+   if(data.coins<cost){sound('bad');notice('Need '+(cost-data.coins)+' more coins');return}
+   stash.decor.push(i);data.coins-=cost
+  }
+  slots[category]=using?null:i;flash='';sound('fit');save();dirty=true
+ },using?peach:lime,15)
+}
+function employees(y,tools){
+ const t=lootTab,i=t.index,rows=tools?hiddenTools:qualifications;
+ const have=j=>tools?unlockedTool(j):rows[j][2](),on=j=>tools?gearOn(j):stash.badge===j;
+ const art=tools?powerArt:badgeArt;
+ box(27,y+80,366,237,cream,4);
+ art(i,210,y+166,1.93);
+ scrawl(rows[i][0],210,y+251,20,K,-.024,339);
+ scrawl(tools&&have(i)?rows[i][1]:rows[i][tools?2:1],210,y+289,14,K,.014,338);
+ rows.forEach((r,j)=>{
+  const cols=tools?2:3,x=210+(j%cols-(cols-1)/2)*(tools?160:117),h=y+(tools?387:365)+Math.floor(j/cols)*(tools?99:75),w=tools?144:103,b=tools?88:62;
+  box(x-w/2,h-b/2,w,b,i===j?Y:have(j)?F:L,3);
+  art(j,x,h,tools?1.03:.69);
+  if(on(j))ln([x+w/2-29,h+4,x+w/2-20,h+12,x+w/2-9,h-7],5,pine);
+  if(!have(j))label('?',x+w/2-13,h-4,17,K,18);
+  region(x,h,w,b,'item'+j,()=>chooseLoot(j),r[0]+(have(j)?'':' locked'))
+ });
+ if(!have(i))scrawl(tools?totalFinds()+' kinds found':'Still in training',210,y+597,17,K,.024,360);
+ else button(210,y+595,218,52,on(i)?'Take off':tools?'Equip':'Wear badge',()=>{
+  if(tools)stash.tools=gearOn(i)?stash.tools.filter(v=>v!==i):[...stash.tools,i];
+  else stash.badge=on(i)?-1:i;
+  sound('fit');save();dirty=true
+ },on(i)?peach:lime)
+}
+
 function price(c){
  const base=c.all.length*10+workBonus(c)+(c.tip||0),fast=max(0,15-Math.floor(c.elapsed/2000)),care=max(0,15-c.errors*5);
  const tip=orderTip(c),daily=c.daily??dailyOffer(2);
@@ -5996,7 +6530,7 @@ function advance(i,d){
  dirty=true;
  if(v<.999)return;
  c.hit=0;celebrate(pos(i).x,pos(i).y-35,2);
- c.jobs=c.jobs.filter(k=>k!==j);clearTool();save();
+ repairFind(2,c,j);c.jobs=c.jobs.filter(k=>k!==j);clearTool();save();
  if(c.jobs.length&&interruption(c,i))return;
  if(c.jobs.length)speak(2,c,1);
  if(!c.jobs.length){
